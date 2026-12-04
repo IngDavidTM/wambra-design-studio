@@ -1480,6 +1480,8 @@ body[data-motion='paused'] .scroll-cue-line {
 
 .act-lab {
   min-height: 98vh;
+  padding-top: 5.2rem;
+  padding-bottom: 5.5rem;
   display: flex;
   align-items: center;
 }
@@ -1581,30 +1583,31 @@ body[data-motion='paused'] .scroll-cue-line {
   gap: 0.32rem;
 }
 
-/* Open interactive 3D sculpture framing window */
+/* Dedicated Interactive 3D Architectural Maqueta Stage */
 .lab-viewport-col {
   display: flex;
   align-items: stretch;
 }
 
-.lab-sculpture-frame {
+.maqueta-stage-shell {
   position: relative;
   width: 100%;
-  min-height: 480px;
+  min-height: 490px;
+  max-height: calc(100vh - 9.4rem);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 1.6rem;
-  border: 1.5px dashed rgba(241, 207, 116, 0.45);
-  border-radius: 16px 120px 16px 16px;
-  background: radial-gradient(circle at 55% 48%, rgba(236, 202, 117, 0.08), rgba(57, 42, 86, 0.22));
-  cursor: pointer;
-  transition: border-color 0.3s ease, background-color 0.3s ease;
-}
-
-.lab-sculpture-frame:hover {
-  border-color: var(--ochre-light);
-  background: radial-gradient(circle at 55% 48%, rgba(236, 202, 117, 0.16), rgba(57, 42, 86, 0.26));
+  padding: 1.15rem;
+  border: 2px solid var(--border-strong);
+  border-radius: 16px 86px 16px 16px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(241, 207, 116, 0.14), rgba(45, 33, 74, 0.72) 72%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    10px 10px 0 var(--purple-arch),
+    18px 18px 0 var(--purple-deep),
+    0 28px 60px rgba(24, 15, 45, 0.36);
 }
 
 .lab-frame-corner {
@@ -1613,6 +1616,7 @@ body[data-motion='paused'] .scroll-cue-line {
   height: 16px;
   border-color: var(--ochre-light);
   border-style: solid;
+  pointer-events: none;
 }
 
 .lab-frame-corner.tl {
@@ -1637,16 +1641,25 @@ body[data-motion='paused'] .scroll-cue-line {
   border-width: 0 3px 3px 0;
 }
 
+.maqueta-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  z-index: 3;
+}
+
 .lab-frame-header {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.16em;
+  font-size: 0.66rem;
+  letter-spacing: 0.14em;
   color: var(--ochre-light);
-  background: rgba(57, 42, 86, 0.65);
-  width: fit-content;
-  padding: 0.42rem 0.9rem;
+  background: rgba(37, 26, 61, 0.78);
+  border: 1px solid rgba(241, 207, 116, 0.3);
+  padding: 0.4rem 0.85rem;
   border-radius: 4px 999px 999px 4px;
 }
 
@@ -1658,39 +1671,157 @@ body[data-motion='paused'] .scroll-cue-line {
   box-shadow: 0 0 10px var(--ochre-light);
 }
 
-.lab-frame-footer {
+.maqueta-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 1.4rem;
+}
+
+.maqueta-drag-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-primary);
+  background: rgba(236, 202, 117, 0.22);
+  border: 1px solid rgba(241, 207, 116, 0.45);
+  padding: 0.34rem 0.72rem;
+  border-radius: 4px 999px 999px 4px;
+  transition: opacity 0.35s ease;
+}
+
+.maqueta-drag-hint.is-subtle {
+  opacity: 0.58;
+}
+
+.maqueta-reset-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(37, 26, 61, 0.78);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px 999px 999px 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.maqueta-reset-btn:hover {
+  background: var(--ochre-main);
+  color: var(--purple-deep);
+}
+
+.maqueta-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 340px;
+  margin: 0.55rem 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.maqueta-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.maqueta-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.maqueta-layers-legend {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 1.1rem;
+  pointer-events: none;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: var(--ochre-light);
+  text-align: right;
+}
+
+.maqueta-layers-legend span {
+  padding: 0.2rem 0.55rem;
+  background: rgba(37, 26, 61, 0.72);
+  border-right: 2px solid var(--ochre-main);
+  border-radius: 999px 2px 2px 999px;
+}
+
+.maqueta-controls-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1.05rem;
+  background: rgba(37, 26, 61, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px 34px 10px 10px;
+  z-index: 3;
+}
+
+.maqueta-model-meta {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  background: rgba(57, 42, 86, 0.62);
-  backdrop-filter: blur(12px);
-  border-radius: 8px 42px 8px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  gap: 0.5rem;
 }
 
 .lab-formation-label {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   letter-spacing: 0.16em;
   color: var(--ochre-light);
 }
 
 .lab-formation-name {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 600;
 }
 
-.lab-pulse-hint {
-  font-size: 0.64rem;
-  letter-spacing: 0.12em;
-  padding: 0.34rem 0.78rem;
+.maqueta-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.maqueta-ctrl-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  padding: 0.52rem 0.82rem;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px 999px 999px 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease, transform 0.2s ease;
+}
+
+.maqueta-ctrl-btn:hover {
+  border-color: var(--ochre-light);
+  background: rgba(236, 202, 117, 0.18);
+  transform: translateY(-1px);
+}
+
+.maqueta-ctrl-btn.is-active {
   background: var(--ochre-main);
   color: var(--purple-deep);
-  font-weight: 700;
-  border-radius: 3px 999px 999px 3px;
+  border-color: var(--purple-deep);
+  box-shadow: 3px 3px 0 var(--purple-deep);
 }
 
 /* ==========================================================================

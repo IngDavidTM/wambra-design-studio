@@ -28,6 +28,7 @@ import WambraLoader from './components/WambraLoader';
 import WambraCursor from './components/WambraCursor';
 import SpatialGallery from './components/SpatialGallery';
 import ProjectModal from './components/ProjectModal';
+import WambraMaqueta3D from './components/WambraMaqueta3D';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -572,21 +573,21 @@ export default function App() {
           paused={paused}
         />
 
-        {/* ================= ACTO V: LABORATORIO INTERACTIVO 3D ================= */}
+        {/* ================= ACTO V: LABORATORIO & MAQUETA 3D INTERACTIVA ================= */}
         <section
           id="laboratorio"
           className="act-section act-lab"
-          aria-label="Laboratorio Creativo Interactivo"
+          aria-label="Laboratorio Creativo — Maqueta 3D Interactiva"
         >
           <div className="lab-layout">
             <div className="lab-controls-col reveal-up">
-              <span className="section-kicker">V · LABORATORIO CREATIVO</span>
+              <span className="section-kicker">V · LABORATORIO &amp; MAQUETA 3D</span>
               <h2 className="display-headline lab-headline">
-                <WambraWord text="FORMAS" oStyle="cube" /> QUE RESPONDEN
+                <WambraWord text="EXPLORA" oStyle="cube" /> EN 3D
               </h2>
               <p className="lab-intro">
-                Selecciona una disciplina para reconfigurar la escultura arquitectónica 3D en tiempo
-                real y explorar cómo abordamos cada escala del diseño.
+                Elige una especialidad para inspeccionar la maqueta arquitectónica a escala: gírala
+                360°, explota sus capas constructivas, cambia la hora del sol o activa el plano CAD.
               </p>
 
               <div className="lab-discipline-list" role="tablist" aria-label="Disciplinas WAMBRA">
@@ -600,8 +601,7 @@ export default function App() {
                       aria-selected={isSelected}
                       className={`lab-disc-item ${isSelected ? 'is-active' : ''}`}
                       onClick={() => handleSelectLab(disc)}
-                      onMouseEnter={() => handleSelectLab(disc)}
-                      data-cursor="MORFEO 3D"
+                      data-cursor="VER MAQUETA"
                     >
                       <div className="lab-disc-head">
                         <span className="lab-disc-num">{disc.number}</span>
@@ -622,40 +622,9 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right open framing window letting the live 3D sculpture shine */}
+            {/* Right: Dedicated Interactive 3D Architectural Scale Model */}
             <div className="lab-viewport-col reveal-up">
-              <div
-                className="lab-sculpture-frame"
-                onClick={triggerManualPulse}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    triggerManualPulse();
-                  }
-                }}
-                aria-label="Agitar formación arquitectónica 3D"
-                data-cursor="CLIC · ONDA 3D"
-              >
-                <div className="lab-frame-corner tl" />
-                <div className="lab-frame-corner tr" />
-                <div className="lab-frame-corner bl" />
-                <div className="lab-frame-corner br" />
-
-                <div className="lab-frame-header">
-                  <span className="lab-live-dot" />
-                  <span>MAQUETA 3D ACTIVA · {activeLab.number}</span>
-                </div>
-
-                <div className="lab-frame-footer">
-                  <div>
-                    <div className="lab-formation-label">FORMACIÓN ESCULTÓRICA</div>
-                    <div className="lab-formation-name">{activeLab.title}</div>
-                  </div>
-                  <span className="lab-pulse-hint">CLIC PARA ONDA EXPANSIVA</span>
-                </div>
-              </div>
+              <WambraMaqueta3D discipline={activeLab} paused={paused} />
             </div>
           </div>
         </section>
