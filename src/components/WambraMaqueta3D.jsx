@@ -1385,6 +1385,7 @@ export default function WambraMaqueta3D({ discipline, paused }) {
   }, []);
 
   // Swap detailed architectural maqueta cleanly on discipline change
+  const modelKey = discipline.maquetaModel || discipline.id;
   useEffect(() => {
     const refs = sceneRefs.current;
     if (!refs) return;
@@ -1393,7 +1394,7 @@ export default function WambraMaqueta3D({ discipline, paused }) {
       refs.turntable.remove(refs.currentModel.root);
     }
 
-    const built = buildArchitecturalMaqueta(discipline.id, refs.mats);
+    const built = buildArchitecturalMaqueta(modelKey, refs.mats);
     built.root.traverse((obj) => {
       if (obj.isMesh && obj.material) {
         obj.userData.origTransparent = obj.material.transparent;
@@ -1404,7 +1405,7 @@ export default function WambraMaqueta3D({ discipline, paused }) {
     refs.currentModel = built;
 
     stateRef.current.targetYaw += 0.48;
-  }, [discipline.id]);
+  }, [modelKey]);
 
   // Drag-to-orbit handlers
   const onPointerDown = (e) => {

@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin, Layers, X } from 'lucide-react';
-import { STUDIO_INFO } from '../data/wambraData';
+import { STUDIO_INFO, resolveAssetUrl } from '../data/wambraData';
 
-export default function ProjectModal({ project, onClose, onSelectProject, allProjects }) {
+export default function ProjectModal({ project, contact, onClose, onSelectProject, allProjects }) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const headingRef = useRef(null);
 
@@ -20,9 +20,9 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && project.images?.length) {
         setActiveImageIdx((i) => (i + 1) % project.images.length);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' && project.images?.length) {
         setActiveImageIdx((i) => (i - 1 + project.images.length) % project.images.length);
       }
     };
@@ -36,9 +36,13 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
 
   if (!project) return null;
 
-  const currentImg = project.images[activeImageIdx] || project.images[0];
+  const images = project.images?.length
+    ? project.images
+    : [{ src: project.cover || '', caption: project.title }];
+  const currentImg = images[activeImageIdx] || images[0];
   const currentProjectIdx = allProjects.findIndex((p) => p.id === project.id);
-  const nextProject = allProjects[(currentProjectIdx + 1) % allProjects.length];
+  const nextProject = allProjects[(currentProjectIdx + 1) % Math.max(1, allProjects.length)];
+  const activeContact = contact || STUDIO_INFO.contact;
 
   const whatsappText = encodeURIComponent(
     `Hola WAMBRA Design Studio! Me encantó su proyecto "${project.title}" y quisiera conversar sobre un proyecto.`
@@ -80,7 +84,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
           <div className="project-modal-stage">
             <figure className="modal-hero-frame">
               <img
-                src={currentImg.src}
+                src={resolveAssetUrl(currentImg.src)}
                 alt={`${project.title} — ${currentImg.caption}`}
                 className="modal-hero-image"
                 style={{ viewTransitionName: 'active-project-hero' }}
@@ -88,7 +92,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
               <figcaption className="modal-hero-caption">
                 <span>
                   LÁMINA {String(activeImageIdx + 1).padStart(2, '0')} /{' '}
-                  {String(project.images.length).padStart(2, '0')}
+                  {String(images.length).padStart(2, '0')}
                 </span>
                 <span>{currentImg.caption}</span>
               </figcaption>
@@ -97,9 +101,9 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
             {/* Prev / Next Controls + Thumbnail strip */}
             <div className="modal-gallery-controls">
               <div className="modal-thumbs" role="tablist" aria-label="Vistas del proyecto">
-                {project.images.map((img, idx) => (
+                {images.map((img, idx) => (
                   <button
-                    key={img.src}
+                    key={`${idx}-${img.src.slice(0, 32)}`}
                     type="button"
                     role="tab"
                     aria-selected={idx === activeImageIdx}
@@ -107,7 +111,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
                     onClick={() => setActiveImageIdx(idx)}
                     data-cursor={`VISTA 0${idx + 1}`}
                   >
-                    <img src={img.src} alt={`Vista ${idx + 1}`} loading="lazy" />
+                    <img src={resolveAssetUrl(img.src)} alt={`Vista ${idx + 1}`} loading="lazy" />
                   </button>
                 ))}
               </div>
@@ -116,7 +120,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
                   type="button"
                   className="modal-nav-arrow"
                   onClick={() =>
-                    setActiveImageIdx((i) => (i - 1 + project.images.length) % project.images.length)
+                    setActiveImageIdx((i) => (i - 1 + images.length) % images.length)
                   }
                   aria-label="Imagen anterior"
                   data-cursor="ANT"
@@ -126,7 +130,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
                 <button
                   type="button"
                   className="modal-nav-arrow"
-                  onClick={() => setActiveImageIdx((i) => (i + 1) % project.images.length)}
+                  onClick={() => setActiveImageIdx((i) => (i + 1) % images.length)}
                   aria-label="Siguiente imagen"
                   data-cursor="SIG"
                 >
@@ -154,7 +158,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
                 <Layers size={14} /> MATERIALIDAD &amp; LENGUAJE
               </div>
               <div className="modal-materials-list">
-                {project.materials.map((mat) => (
+                {(project.materials || []).map((mat) => (
                   <span key={mat} className="wambra-d-chip">
                     {mat}
                   </span>
@@ -164,7 +168,7 @@ export default function ProjectModal({ project, onClose, onSelectProject, allPro
 
             <div className="modal-actions">
               <a
-                href={`${STUDIO_INFO.contact.whatsappUrl}?text=${whatsappText}`}
+                href={`${activeContact.whatsappUrl}?text=${whatsappText}`}
                 target="_blank"
                 rel="noreferrer"
                 className="wambra-btn-primary"

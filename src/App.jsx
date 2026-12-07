@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -8,20 +8,29 @@ import {
   Check,
   Copy,
   Instagram,
+  Lock,
   Mail,
   Moon,
   Pause,
   Phone,
   Play,
+  SlidersHorizontal,
   Sparkles,
   Sun,
 } from 'lucide-react';
 import {
-  LAB_DISCIPLINES,
-  PROJECTS,
+  DEFAULT_CONTENT,
   SCROLL_ACTS,
-  STUDIO_INFO,
+  resolveAssetUrl,
 } from './data/wambraData';
+import {
+  clearLocalDraft,
+  fetchPublishedContent,
+  getLocalDraft,
+  mergeWithDefaults,
+  saveLocalDraft,
+} from './utils/contentStore';
+import { getAdminSession, logoutAdmin } from './utils/adminAuth';
 import { WambraStage3D } from './scene/WambraStage3D';
 import { WambraCubeClusterSVG, WambraWord } from './components/WambraGlyphs';
 import WambraLoader from './components/WambraLoader';
@@ -29,8 +38,17 @@ import WambraCursor from './components/WambraCursor';
 import SpatialGallery from './components/SpatialGallery';
 import ProjectModal from './components/ProjectModal';
 import WambraMaqueta3D from './components/WambraMaqueta3D';
+import AdminLoginModal from './components/AdminLoginModal';
+import AdminPanel from './components/AdminPanel';
 
 gsap.registerPlugin(ScrollTrigger);
+
+function isAdminHashActive() {
+  if (typeof window === 'undefined') return false;
+  const h = window.location.hash.toLowerCase();
+  const s = window.location.search.toLowerCase();
+  return h === '#/admin' || h === '#admin' || s.includes('admin=1') || s === '?admin';
+}
 
 export default function App() {
   const canvasRef = useRef(null);
@@ -41,15 +59,75 @@ export default function App() {
   const galleryProgressRef = useRef(0);
   const lastClickedCardRef = useRef(null);
 
+  // Live CMS content state (defaults immediately -> hydrates from content.json + local draft)
+  const [content, setContent] = useState(() => {
+    const local = getLocalDraft();
+    return local ? mergeWithDefaults(local) : DEFAULT_CONTENT;
+  });
+  const [hasLocalDraft, setHasLocalDraft] = useState(() => Boolean(getLocalDraft()));
+
+  // Private Admin Session & Panel State
+  const [adminSession, setAdminSession] = useState(() => getAdminSession());
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+
   const [theme, setTheme] = useState('day');
   const [paused, setPaused] = useState(false);
   const [loaderDone, setLoaderDone] = useState(false);
   const [activeAct, setActiveAct] = useState(SCROLL_ACTS[0]);
   const [scrollPct, setScrollPct] = useState(0);
   const [speedMetric, setSpeedMetric] = useState(0);
-  const [activeLab, setActiveLab] = useState(LAB_DISCIPLINES[0]);
+  const [activeLabId, setActiveLabId] = useState(DEFAULT_CONTENT.labDisciplines[0].id);
   const [selectedProject, setSelectedProject] = useState(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const studio = content.studio;
+  const categories = content.categories;
+  const projects = content.projects;
+  const labDisciplines = content.labDisciplines;
+
+  const visibleProjects = useMemo(
+    () => projects.filter((p) => p.published !== false),
+    [projects]
+  );
+
+  const activeLab = useMemo(
+    () => labDisciplines.find((d) => d.id === activeLabId) || labDisciplines[0],
+    [labDisciplines, activeLabId]
+  );
+
+  // Fetch globally published content.json on startup (unless local draft exists)
+  useEffect(() => {
+    let active = true;
+    fetchPublishedContent().then((remote) => {
+      if (!active) return;
+      const local = getLocalDraft();
+      if (!local) {
+        setContent(remote);
+        setHasLocalDraft(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Open Admin Gate automatically on #/admin URL hash
+  useEffect(() => {
+    const checkHash = () => {
+      if (isAdminHashActive()) {
+        if (getAdminSession()) {
+          setShowAdminPanel(true);
+          setShowLoginModal(false);
+        } else {
+          setShowLoginModal(true);
+        }
+      }
+    };
+    checkHash();
+    window.addEventListener('hashchange', checkHash);
+    return () => window.removeEventListener('hashchange', checkHash);
+  }, []);
 
   // Respect prefers-reduced-motion on initial mount
   useEffect(() => {
@@ -144,16 +222,17 @@ export default function App() {
     };
   }, []);
 
-  // Lock page scroll while project dossier modal is open
+  // Lock page scroll while project modal, login modal, or admin workspace is open
+  const anyOverlayOpen = Boolean(selectedProject || showLoginModal || showAdminPanel);
   useEffect(() => {
-    if (selectedProject) {
+    if (anyOverlayOpen) {
       lenisRef.current?.stop();
       document.body.style.overflow = 'hidden';
     } else {
       lenisRef.current?.start();
       document.body.style.overflow = '';
     }
-  }, [selectedProject]);
+  }, [anyOverlayOpen]);
 
   // Subtle 3D mouse tilt on hero sculptural WAMBRA logo
   useEffect(() => {
@@ -265,23 +344,71 @@ export default function App() {
   }, []);
 
   const handleSelectLab = (disc) => {
-    setActiveLab(disc);
+    setActiveLabId(disc.id);
     stageRef.current?.setLabFormation(disc.formation);
   };
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(STUDIO_INFO.contact.email);
+      await navigator.clipboard.writeText(studio.contact.email);
       setCopiedEmail(true);
       setTimeout(() => setCopiedEmail(false), 2400);
     } catch {
-      window.location.href = `mailto:${STUDIO_INFO.contact.email}`;
+      window.location.href = `mailto:${studio.contact.email}`;
     }
   };
 
   const triggerManualPulse = () => {
     stageRef.current?.triggerShockwave(undefined, 1.15);
   };
+
+  // Admin handlers
+  const openAdminEntry = () => {
+    if (adminSession) {
+      setShowAdminPanel(true);
+    } else {
+      setShowLoginModal(true);
+    }
+  };
+
+  const clearAdminHash = () => {
+    if (isAdminHashActive()) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  };
+
+  const handleAdminLoginSuccess = (session) => {
+    setAdminSession(session);
+    setShowLoginModal(false);
+    setShowAdminPanel(true);
+  };
+
+  const handleSaveAdminDraft = (nextContent) => {
+    const saved = saveLocalDraft(nextContent);
+    setContent(mergeWithDefaults(saved));
+    setHasLocalDraft(true);
+  };
+
+  const handlePublishedContent = (publishedContent) => {
+    setContent(mergeWithDefaults(publishedContent));
+    setHasLocalDraft(false);
+  };
+
+  const handleResetAdminDraft = async () => {
+    clearLocalDraft();
+    const fresh = await fetchPublishedContent();
+    setContent(fresh);
+    setHasLocalDraft(false);
+  };
+
+  const handleAdminLogout = () => {
+    logoutAdmin();
+    setAdminSession(null);
+    setShowAdminPanel(false);
+    clearAdminHash();
+  };
+
+  const logoSrc = resolveAssetUrl(studio.logoCutout);
 
   return (
     <div className="wambra-app">
@@ -291,11 +418,13 @@ export default function App() {
       {/* Tactile handmade architectural paper grain overlay */}
       <div className="wambra-grain-overlay" aria-hidden="true" />
 
-      {/* Modular Cube-Grid Curtain Preloader */}
-      <WambraLoader onComplete={() => setLoaderDone(true)} />
+      {/* Modular Cube-Grid Curtain Preloader (skipped when entering directly to #/admin) */}
+      {!showLoginModal && !showAdminPanel && (
+        <WambraLoader onComplete={() => setLoaderDone(true)} />
+      )}
 
-      {/* Architectural D-Pill Magnetic Cursor */}
-      <WambraCursor paused={paused} />
+      {/* Architectural D-Pill Magnetic Cursor (hidden inside admin workspace for crisp form UX) */}
+      {!showAdminPanel && !showLoginModal && <WambraCursor paused={paused} />}
 
       {/* Floating Top Architectural Navigation */}
       <header className="wambra-header">
@@ -309,13 +438,13 @@ export default function App() {
           data-cursor="INICIO"
         >
           <img
-            src={STUDIO_INFO.logoCutout}
-            alt="WAMBRA"
+            src={logoSrc}
+            alt={studio.shortName}
             className="header-brand-img"
             width="42"
             height="36"
           />
-          <span className="header-brand-text">WAMBRA</span>
+          <span className="header-brand-text">{studio.shortName}</span>
         </a>
 
         <nav className="header-nav" aria-label="Navegación principal">
@@ -378,7 +507,7 @@ export default function App() {
             {activeAct.code} · {activeAct.label}
           </span>
           <span className="hud-coords">
-            QUITO · {STUDIO_INFO.coordinates} · {STUDIO_INFO.altitude}
+            {studio.location.toUpperCase()} · {studio.coordinates} · {studio.altitude}
           </span>
         </div>
 
@@ -395,22 +524,36 @@ export default function App() {
         </div>
       </aside>
 
+      {/* Floating Admin Mode Quick-Return Pill when logged in and previewing */}
+      {adminSession && !showAdminPanel && (
+        <button
+          type="button"
+          className="admin-floating-pill"
+          onClick={() => setShowAdminPanel(true)}
+          data-cursor="ADMIN"
+        >
+          <SlidersHorizontal size={14} />
+          <span>PANEL ADMIN</span>
+          {hasLocalDraft && <span className="admin-floating-badge">BORRADOR</span>}
+        </button>
+      )}
+
       {/* Main Spatial Journey */}
       <main className="wambra-main">
         {/* ================= ACTO I: PORTADA ESCULTÓRICA ================= */}
         <section id="hero" className="act-section act-hero" aria-label="Portada WAMBRA Design Studio">
           <div className="hero-inner">
             <div className="hero-eyebrow hero-stagger">
-              <span className="wambra-d-badge">QUITO · ECUADOR</span>
-              <span className="hero-eyebrow-mono">ARQUITECTURA INTERIOR &amp; LABORATORIO CREATIVO</span>
+              <span className="wambra-d-badge">{studio.location.toUpperCase()}</span>
+              <span className="hero-eyebrow-mono">{studio.heroEyebrow}</span>
             </div>
 
             {/* Interactive 3D-tilted sculptural WAMBRA logo */}
             <div className="hero-logo-stage hero-stagger" data-cursor="CLIC 3D">
               <div ref={heroLogoRef} className="hero-logo-tilt">
                 <img
-                  src={STUDIO_INFO.logoCutout}
-                  alt="WAMBRA — Estudio de Diseño Arquitectónico"
+                  src={logoSrc}
+                  alt={`${studio.name} — Estudio de Diseño Arquitectónico`}
                   className="hero-logo-main"
                   width="460"
                   height="392"
@@ -424,8 +567,7 @@ export default function App() {
             </h1>
 
             <p className="hero-tagline hero-stagger">
-              <em>&ldquo;{STUDIO_INFO.taglineEn}&rdquo;</em> — Transformamos lo cotidiano en arquitectura
-              viva, cercana y auténtica.
+              <em>&ldquo;{studio.taglineEn}&rdquo;</em> — {studio.heroSubtitle}
             </p>
 
             <div className="hero-actions hero-stagger">
@@ -476,31 +618,17 @@ export default function App() {
                 <WambraWord text="INTRODUCCIÓN" oStyle="cube" />
               </h2>
 
-              <p className="manifesto-lead">
-                Cada proyecto que diseñamos en <strong>WAMBRA Design Studio</strong> es una{' '}
-                <span className="text-ochre-highlight">exploración única</span> de ideas, espacios y
-                emociones.
-              </p>
+              <p className="manifesto-lead">{studio.introLead}</p>
 
-              <p className="manifesto-body">
-                Aquí encontrarás una selección de nuestros trabajos, donde el diseño se convierte en una
-                herramienta para transformar lo cotidiano en algo especial. Desde lo conceptual hasta los
-                últimos detalles, cada espacio refleja nuestra forma de ver y vivir el diseño.
-              </p>
+              <p className="manifesto-body">{studio.introduction}</p>
 
               <div className="intro-pillars">
-                <div className="intro-pillar wambra-d-card">
-                  <span className="pillar-num">07</span>
-                  <span className="pillar-label">OBRAS EN PORTAFOLIO</span>
-                </div>
-                <div className="intro-pillar wambra-d-card">
-                  <span className="pillar-num">03</span>
-                  <span className="pillar-label">HOGAR · COMERCIAL · BRANDING</span>
-                </div>
-                <div className="intro-pillar wambra-d-card">
-                  <span className="pillar-num">EC / ES</span>
-                  <span className="pillar-label">QUITO &amp; BUÑOL</span>
-                </div>
+                {(studio.introPillars || []).map((pil, idx) => (
+                  <div key={idx} className="intro-pillar wambra-d-card">
+                    <span className="pillar-num">{pil.num}</span>
+                    <span className="pillar-label">{pil.label}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -514,15 +642,15 @@ export default function App() {
               <div className="studio-concrete-d-frame wambra-concrete-surface">
                 <div className="studio-collage-wrap" data-cursor="FUNDADORES">
                   <img
-                    src={STUDIO_INFO.foundersDuoImage}
-                    alt="Josue Villavicencio y Carol Cajas — Fundadores de WAMBRA Design Studio"
+                    src={resolveAssetUrl(studio.foundersDuoImage)}
+                    alt={`${studio.name} — Equipo fundador`}
                     className="studio-collage-img"
                     loading="lazy"
                   />
                 </div>
                 <div className="studio-founders-captions">
-                  {STUDIO_INFO.founders.map((f) => (
-                    <div key={f.name} className="founder-caption-card">
+                  {(studio.founders || []).map((f, idx) => (
+                    <div key={f.id || idx} className="founder-caption-card">
                       <h3>{f.name}</h3>
                       <p className="founder-role">{f.role}</p>
                       <p className="founder-focus">{f.focus}</p>
@@ -539,27 +667,18 @@ export default function App() {
                 <WambraWord text="NOSOTROS" oStyle="cube" />
               </h2>
 
-              <p className="studio-lead">
-                Somos dos arquitectos quiteños que decidimos convertir nuestras ideas en un estudio: así
-                nació <span className="text-ochre-highlight">WAMBRA Design Studio</span>.
-              </p>
+              <p className="studio-lead">{studio.aboutLead}</p>
 
-              <p className="studio-body">
-                Nos mueve el diseño con alma, ese que transforma espacios en lugares que se sienten vivos,
-                cercanos y auténticos. Creemos en los detalles, en lo cotidiano y en crear con el corazón.
-              </p>
+              <p className="studio-body">{studio.about}</p>
 
               <div className="studio-values-grid">
-                <div className="studio-value-box">
-                  <span className="val-code">A1</span>
-                  <h4>ALMA WAMBRA</h4>
-                  <p>Frescura joven, rigor arquitectónico y raíces sensibles en Quito.</p>
-                </div>
-                <div className="studio-value-box">
-                  <span className="val-code">A2</span>
-                  <h4>TEXTURA &amp; LUZ</h4>
-                  <p>Madera, piedra vista, mosaicos y luz natural como materia prima emocional.</p>
-                </div>
+                {(studio.values || []).map((v, idx) => (
+                  <div key={v.code || idx} className="studio-value-box">
+                    <span className="val-code">{v.code}</span>
+                    <h4>{v.title}</h4>
+                    <p>{v.description}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -567,6 +686,8 @@ export default function App() {
 
         {/* ================= ACTO IV: GALERÍA ESPACIAL VIVA ================= */}
         <SpatialGallery
+          categories={categories}
+          projects={projects}
           onOpenProject={openProjectWithTransition}
           onGalleryProgress={handleGalleryProgress}
           scrollVelocityRef={scrollVelocityRef}
@@ -585,14 +706,11 @@ export default function App() {
               <h2 className="display-headline lab-headline">
                 <WambraWord text="EXPLORA" oStyle="cube" /> EN 3D
               </h2>
-              <p className="lab-intro">
-                Elige una especialidad para inspeccionar la maqueta arquitectónica a escala: gírala
-                360°, explota sus capas constructivas, cambia la hora del sol o activa el plano CAD.
-              </p>
+              <p className="lab-intro">{studio.labIntro}</p>
 
               <div className="lab-discipline-list" role="tablist" aria-label="Disciplinas WAMBRA">
-                {LAB_DISCIPLINES.map((disc) => {
-                  const isSelected = activeLab.id === disc.id;
+                {labDisciplines.map((disc) => {
+                  const isSelected = activeLab?.id === disc.id;
                   return (
                     <button
                       key={disc.id}
@@ -610,7 +728,7 @@ export default function App() {
                       </div>
                       <p className="lab-disc-summary">{disc.summary}</p>
                       <div className="lab-disc-tags">
-                        {disc.deliverables.map((d) => (
+                        {(disc.deliverables || []).map((d) => (
                           <span key={d} className="wambra-d-chip-sm">
                             {d}
                           </span>
@@ -624,7 +742,7 @@ export default function App() {
 
             {/* Right: Dedicated Interactive 3D Architectural Scale Model */}
             <div className="lab-viewport-col reveal-up">
-              <WambraMaqueta3D discipline={activeLab} paused={paused} />
+              {activeLab && <WambraMaqueta3D discipline={activeLab} paused={paused} />}
             </div>
           </div>
         </section>
@@ -638,14 +756,11 @@ export default function App() {
                 <WambraWord text="CONTACTO" oStyle="circle" />
               </h2>
 
-              <p className="contact-lead">
-                ¿Tienes un hogar, un local comercial o una marca esperando cobrar vida? Diseñemos juntos
-                un espacio con alma wambra.
-              </p>
+              <p className="contact-lead">{studio.contactLead}</p>
 
               <div className="contact-cards-grid">
                 <a
-                  href={STUDIO_INFO.contact.whatsappUrl}
+                  href={studio.contact.whatsappUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="contact-action-card is-primary"
@@ -656,7 +771,7 @@ export default function App() {
                   </div>
                   <div className="contact-card-body">
                     <span className="contact-card-label">WHATSAPP DIRECTO</span>
-                    <span className="contact-card-value">{STUDIO_INFO.contact.phone}</span>
+                    <span className="contact-card-value">{studio.contact.phone}</span>
                   </div>
                   <ArrowUpRight size={19} className="contact-card-arrow" />
                 </a>
@@ -674,13 +789,13 @@ export default function App() {
                     <span className="contact-card-label">
                       {copiedEmail ? 'CORREO COPIADO AL PORTAPAPELES' : 'CORREO ELECTRÓNICO'}
                     </span>
-                    <span className="contact-card-value">{STUDIO_INFO.contact.email}</span>
+                    <span className="contact-card-value">{studio.contact.email}</span>
                   </div>
                   <Copy size={17} className="contact-card-arrow" />
                 </button>
 
                 <a
-                  href={STUDIO_INFO.contact.instagramUrl}
+                  href={studio.contact.instagramUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="contact-action-card"
@@ -691,7 +806,7 @@ export default function App() {
                   </div>
                   <div className="contact-card-body">
                     <span className="contact-card-label">INSTAGRAM</span>
-                    <span className="contact-card-value">{STUDIO_INFO.contact.instagramHandle}</span>
+                    <span className="contact-card-value">{studio.contact.instagramHandle}</span>
                   </div>
                   <ArrowUpRight size={19} className="contact-card-arrow" />
                 </a>
@@ -699,7 +814,7 @@ export default function App() {
 
               <div className="contact-secondary-links">
                 <a
-                  href={STUDIO_INFO.contact.behancePortfolioUrl}
+                  href={studio.contact.behancePortfolioUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="wambra-d-link"
@@ -708,7 +823,7 @@ export default function App() {
                   PORTAFOLIO BEHANCE <ArrowUpRight size={15} />
                 </a>
                 <a
-                  href={STUDIO_INFO.contact.linktreeUrl}
+                  href={studio.contact.linktreeUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="wambra-d-link"
@@ -722,17 +837,29 @@ export default function App() {
             <footer className="wambra-footer">
               <div className="footer-left">
                 <img
-                  src={STUDIO_INFO.logoCutout}
-                  alt="WAMBRA"
+                  src={logoSrc}
+                  alt={studio.shortName}
                   width="36"
                   height="31"
                   loading="lazy"
                 />
-                <span>WAMBRA Design Studio · Quito, Ecuador</span>
+                <span>
+                  {studio.name} · {studio.location}
+                </span>
               </div>
               <div className="footer-right">
-                <span>We create with our wambra soul.</span>
+                <span>{studio.taglineEn}</span>
                 <span>© {new Date().getFullYear()}</span>
+                <button
+                  type="button"
+                  className="footer-admin-trigger"
+                  onClick={openAdminEntry}
+                  data-cursor="ESTUDIO"
+                  title="Acceso privado del equipo WAMBRA"
+                >
+                  <Lock size={12} />
+                  <span>{adminSession ? 'Panel Estudio' : 'Acceso Estudio'}</span>
+                </button>
               </div>
             </footer>
           </div>
@@ -742,9 +869,37 @@ export default function App() {
       {/* Immersive Full-Screen Architectural Project Dossier Modal */}
       <ProjectModal
         project={selectedProject}
-        allProjects={PROJECTS}
+        contact={studio.contact}
+        allProjects={visibleProjects}
         onClose={closeProjectWithTransition}
         onSelectProject={(proj) => openProjectWithTransition(proj, null)}
+      />
+
+      {/* Private Admin Login Gate (No public signup) */}
+      <AdminLoginModal
+        open={showLoginModal}
+        logoCutout={studio.logoCutout}
+        onClose={() => {
+          setShowLoginModal(false);
+          clearAdminHash();
+        }}
+        onSuccess={handleAdminLoginSuccess}
+      />
+
+      {/* Full WAMBRA Studio CMS Dashboard */}
+      <AdminPanel
+        open={showAdminPanel}
+        session={adminSession}
+        content={content}
+        hasLocalDraft={hasLocalDraft}
+        onSaveDraft={handleSaveAdminDraft}
+        onPublished={handlePublishedContent}
+        onResetDefaults={handleResetAdminDraft}
+        onClosePreview={() => {
+          setShowAdminPanel(false);
+          clearAdminHash();
+        }}
+        onLogout={handleAdminLogout}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, MapPin, ChevronLeft, ChevronRight } from 'lucide-react';
-import { CATEGORIES, PROJECTS } from '../data/wambraData';
+import { resolveAssetUrl } from '../data/wambraData';
 import { WambraWord, WambraLBlockGlyph } from './WambraGlyphs';
 
 /**
@@ -9,6 +9,8 @@ import { WambraWord, WambraLBlockGlyph } from './WambraGlyphs';
  * with real-time velocity tilt, inner image parallax, and WAMBRA letter-derived D-arch & L-block frames.
  */
 export default function SpatialGallery({
+  categories = [],
+  projects = [],
   onOpenProject,
   onGalleryProgress,
   scrollVelocityRef,
@@ -24,25 +26,44 @@ export default function SpatialGallery({
   const maxTranslateRef = useRef(0);
   const currentProgressRef = useRef(0);
 
+  const filterCategories = useMemo(
+    () => [
+      { id: 'all', code: '00', label: 'TODOS', fullTitle: 'TODO EL ARCHIVO', accent: '#ECCA75' },
+      ...categories,
+    ],
+    [categories]
+  );
+
+  const visibleProjects = useMemo(
+    () => projects.filter((p) => p.published !== false),
+    [projects]
+  );
+
   // Build exhibition items (category totems + project cards)
   const exhibitionItems = useMemo(() => {
     const filtered =
       activeCategory === 'all'
-        ? PROJECTS
-        : PROJECTS.filter((p) => p.category === activeCategory);
+        ? visibleProjects
+        : visibleProjects.filter((p) => p.category === activeCategory);
 
     const items = [];
     let lastCat = null;
     filtered.forEach((proj) => {
       if (proj.category !== lastCat) {
-        const catMeta = CATEGORIES.find((c) => c.id === proj.category);
-        items.push({ type: 'chapter', id: `cat-${proj.category}`, category: catMeta });
+        const catMeta = categories.find((c) => c.id === proj.category) || {
+          id: proj.category,
+          code: '01',
+          label: (proj.category || 'OBRAS').toUpperCase(),
+          fullTitle: proj.categoryLabel || 'DISEÑO',
+          subtitle: 'Arquitectura y diseño con alma wambra',
+        };
+        items.push({ type: 'chapter', id: `cat-${proj.category}-${items.length}`, category: catMeta });
         lastCat = proj.category;
       }
       items.push({ type: 'project', id: proj.id, project: proj });
     });
     return items;
-  }, [activeCategory]);
+  }, [activeCategory, visibleProjects, categories]);
 
   // Measure track width & adapt vertical scroll distance dynamically
   useEffect(() => {
@@ -162,7 +183,7 @@ export default function SpatialGallery({
           </div>
 
           <div className="gallery-filter-bar" role="tablist" aria-label="Filtrar por categoría">
-            {CATEGORIES.map((cat) => (
+            {filterCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
@@ -232,6 +253,7 @@ export default function SpatialGallery({
               }
 
               const project = item.project;
+              const coverSrc = resolveAssetUrl(project.cover || project.images?.[0]?.src || '');
               return (
                 <article
                   key={project.id}
@@ -257,14 +279,14 @@ export default function SpatialGallery({
                     <span className="card-index-cube">{project.index}</span>
                     <span className="card-cat-tag">{project.categoryLabel}</span>
                     <span className="card-views-count">
-                      {String(project.images.length).padStart(2, '0')} LÁMINAS
+                      {String((project.images || []).length).padStart(2, '0')} LÁMINAS
                     </span>
                   </div>
 
                   {/* Arched WAMBRA media frame */}
                   <div className="card-media-frame">
                     <img
-                      src={project.cover}
+                      src={coverSrc}
                       alt={project.title}
                       className="card-media-img"
                       loading="lazy"
@@ -288,7 +310,7 @@ export default function SpatialGallery({
                     <h3 className="card-title">{project.title}</h3>
                     <p className="card-excerpt">{project.description}</p>
                     <div className="card-materials-row">
-                      {project.materials.slice(0, 3).map((m) => (
+                      {(project.materials || []).slice(0, 3).map((m) => (
                         <span key={m} className="wambra-d-chip-sm">
                           {m}
                         </span>
