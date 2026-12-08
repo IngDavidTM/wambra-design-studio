@@ -291,7 +291,7 @@ function buildStructuredData(content, siteUrl) {
   ];
 
   // AEO FAQPage Schema (1:1 synced with visible <details> accordion on page)
-  if (faqs.length > 0) {
+  if (content.sections?.faq !== false && faqs.length > 0) {
     graph.push({
       '@type': 'FAQPage',
       '@id': `${siteUrl}/#faq`,
@@ -728,6 +728,11 @@ async function run() {
   }
   const { render } = await import(pathToFileURL(ssrEntryPath).href);
   const appHtml = render();
+  if (/src="\/media\//.test(appHtml)) {
+    throw new Error(
+      'SSR HTML contains root-relative src="/media/..." which breaks subpath deployments (must use ./media/...).'
+    );
+  }
 
   // 2. Inject SEO + AEO + GEO head tags and SSR HTML into dist/index.html
   const indexPath = path.join(DIST_DIR, 'index.html');

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { resolveAssetUrl } from '../data/wambraData';
 import { WambraWord } from './WambraGlyphs';
 
 const GRID_TILES = Array.from({ length: 24 }, (_, i) => i);
@@ -80,7 +81,7 @@ export default function WambraLoader({ onComplete }) {
       <div className={`loader-center ${lifting ? 'is-hidden' : ''}`}>
         <div className="loader-logo-wrap">
           <img
-            src={`${import.meta.env.BASE_URL}media/brand/wambra-logo-cutout.png`}
+            src={resolveAssetUrl('media/brand/wambra-logo-cutout.png')}
             alt="WAMBRA Design Studio"
             className="loader-logo-img"
             width="180"

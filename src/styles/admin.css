@@ -903,6 +903,121 @@
   color: var(--ochre-light);
 }
 
+/* Secciones Web & FAQ Editor helpers */
+.admin-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-card-title-sm {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0 0 0.75rem;
+}
+
+.admin-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.admin-section-toggle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.2rem;
+  background: rgba(20, 14, 38, 0.56);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px 30px 10px 10px;
+  transition: border-color 0.25s ease, opacity 0.25s ease, background-color 0.25s ease;
+}
+
+.admin-section-toggle-card.is-enabled {
+  border-color: rgba(236, 198, 108, 0.42);
+}
+
+.admin-section-toggle-card.is-disabled {
+  opacity: 0.68;
+  background: rgba(16, 11, 30, 0.42);
+  border-style: dashed;
+}
+
+.admin-section-toggle-card.is-fixed {
+  grid-column: 1 / -1;
+  background: rgba(57, 42, 86, 0.42);
+  border-color: rgba(199, 195, 237, 0.32);
+}
+
+.admin-section-toggle-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.admin-section-toggle-meta h3 {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0.2rem 0 0;
+}
+
+.admin-section-toggle-meta p {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.admin-section-switch {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.52rem 0.95rem;
+  border-radius: 6px 999px 999px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-section-switch.is-on {
+  background: var(--ochre-main);
+  color: var(--purple-deep);
+  border-color: var(--purple-deep);
+}
+
+.admin-section-switch.is-off {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(246, 243, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.admin-section-switch:hover {
+  transform: translateY(-1px);
+}
+
+.admin-section-fixed-pill {
+  flex-shrink: 0;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background: rgba(199, 195, 237, 0.16);
+  border: 1px solid rgba(199, 195, 237, 0.35);
+  color: var(--ink-primary);
+}
+
 @media (max-width: 960px) {
   .admin-shell-body {
     grid-template-columns: 1fr;
@@ -920,9 +1035,14 @@
   }
   .admin-projects-layout,
   .admin-cat-grid,
+  .admin-sections-grid,
   .admin-grid-2,
   .admin-grid-3 {
     grid-template-columns: 1fr;
+  }
+  .admin-section-toggle-card {
+    flex-direction: column;
+    align-items: flex-start;
   }
   .admin-content-area {
     padding: 1.1rem;

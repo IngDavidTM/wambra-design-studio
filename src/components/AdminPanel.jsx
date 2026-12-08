@@ -10,8 +10,10 @@ import {
   Eye,
   EyeOff,
   FolderKanban,
+  HelpCircle,
   ImagePlus,
   KeyRound,
+  LayoutGrid,
   LogOut,
   Plus,
   Rocket,
@@ -26,6 +28,7 @@ import {
 } from 'lucide-react';
 import { resolveAssetUrl } from '../data/wambraData';
 import {
+  DEFAULT_SECTIONS,
   cloneContent,
   compressImageFile,
   getGitHubConfig,
@@ -40,8 +43,49 @@ const ADMIN_TABS = [
   { id: 'categories', label: 'Categorías', icon: Tags },
   { id: 'studio', label: 'Estudio & Equipo', icon: Building2 },
   { id: 'lab', label: 'Laboratorio 3D', icon: Box },
+  { id: 'faqs', label: 'Preguntas (FAQ)', icon: HelpCircle },
+  { id: 'sections', label: 'Secciones Web', icon: LayoutGrid },
   { id: 'contact', label: 'Contacto & Redes', icon: Share2 },
   { id: 'publish', label: 'Publicar & Acceso', icon: Rocket },
+];
+
+const SECTION_DEFINITIONS = [
+  {
+    key: 'intro',
+    code: 'II',
+    title: 'Manifiesto / Introducción',
+    description: 'Bloque editorial de bienvenida, filosofía espacial del estudio y pilares numéricos.',
+  },
+  {
+    key: 'nosotros',
+    code: 'III',
+    title: 'Nosotros & Equipo Fundador',
+    description: 'Retrato de fundadores, biografías de Josue Villavicencio y Carol Cajas, y valores.',
+  },
+  {
+    key: 'proyectos',
+    code: 'IV',
+    title: 'Galería de Proyectos',
+    description: 'Exhibición espacial horizontal con filtros por categoría y fichas técnicas de obras.',
+  },
+  {
+    key: 'laboratorio',
+    code: 'V',
+    title: 'Laboratorio & Maqueta 3D',
+    description: 'Especialidades del estudio junto a la maqueta arquitectónica 3D interactiva 1:50.',
+  },
+  {
+    key: 'contacto',
+    code: 'VI',
+    title: 'Contacto & Redes',
+    description: 'Tarjetas de WhatsApp directo, correo electrónico, Instagram, Behance y Linktree.',
+  },
+  {
+    key: 'faq',
+    code: 'FAQ',
+    title: 'Preguntas Frecuentes (AEO / GEO)',
+    description: 'Acordeón inferior de respuestas rápidas para clientes, Google y buscadores con IA.',
+  },
 ];
 
 const MAQUETA_MODELS = [
@@ -84,6 +128,10 @@ export default function AdminPanel({
   const [newCatLabel, setNewCatLabel] = useState('');
   const [newCatSubtitle, setNewCatSubtitle] = useState('');
   const [newCatAccent, setNewCatAccent] = useState('#ECCA75');
+
+  // FAQ tab state
+  const [newFaqQuestion, setNewFaqQuestion] = useState('');
+  const [newFaqAnswer, setNewFaqAnswer] = useState('');
 
   // Publish & GitHub state
   const [ghConfig, setGhConfig] = useState(() => getGitHubConfig());
@@ -378,6 +426,67 @@ export default function AdminPanel({
     }
   };
 
+  /* ---------------- FAQ (AEO) & SECTION VISIBILITY ---------------- */
+  const draftSections = {
+    ...DEFAULT_SECTIONS,
+    ...(draft.sections || {}),
+  };
+  const draftFaqs = Array.isArray(draft.studio?.faqs) ? draft.studio.faqs : [];
+  const activeSectionsCount = SECTION_DEFINITIONS.filter((s) => draftSections[s.key] !== false).length;
+
+  const handleToggleSection = (key) => {
+    updateDraft((d) => {
+      d.sections = { ...DEFAULT_SECTIONS, ...(d.sections || {}) };
+      d.sections[key] = d.sections[key] === false ? true : false;
+    });
+  };
+
+  const handleEnableAllSections = () => {
+    updateDraft((d) => {
+      d.sections = { ...DEFAULT_SECTIONS };
+    });
+    showToast('Todas las secciones de la web han sido activadas.');
+  };
+
+  const handleAddFaq = () => {
+    const q = newFaqQuestion.trim();
+    const a = newFaqAnswer.trim();
+    if (!q || !a) {
+      showToast('Escribe tanto la pregunta como la respuesta.');
+      return;
+    }
+    updateDraft((d) => {
+      if (!Array.isArray(d.studio.faqs)) d.studio.faqs = [];
+      d.studio.faqs.push({
+        id: `${slugify(q).slice(0, 28)}-${Date.now().toString(36)}`,
+        question: q,
+        answer: a,
+      });
+    });
+    setNewFaqQuestion('');
+    setNewFaqAnswer('');
+    showToast('Pregunta agregada a la sección FAQ.');
+  };
+
+  const handleMoveFaq = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= draftFaqs.length) return;
+    updateDraft((d) => {
+      const list = d.studio.faqs || [];
+      [list[idx], list[target]] = [list[target], list[idx]];
+    });
+  };
+
+  const handleDeleteFaq = (idx) => {
+    if (!window.confirm('¿Eliminar esta pregunta frecuente?')) return;
+    updateDraft((d) => {
+      if (Array.isArray(d.studio.faqs)) {
+        d.studio.faqs.splice(idx, 1);
+      }
+    });
+    showToast('Pregunta eliminada.');
+  };
+
   /* ---------------- CREDENTIALS HELPER ---------------- */
   const handleUpdatePassword = async () => {
     if (newPassValue.trim().length < 6) {
@@ -474,6 +583,14 @@ export default function AdminPanel({
                   )}
                   {tab.id === 'categories' && (
                     <span className="admin-tab-count">{draft.categories.length}</span>
+                  )}
+                  {tab.id === 'faqs' && (
+                    <span className="admin-tab-count">{draftFaqs.length}</span>
+                  )}
+                  {tab.id === 'sections' && (
+                    <span className="admin-tab-count">
+                      {activeSectionsCount}/{SECTION_DEFINITIONS.length}
+                    </span>
                   )}
                 </button>
               );
@@ -1353,7 +1470,206 @@ export default function AdminPanel({
               </div>
             )}
 
-            {/* ================= TAB 5: CONTACTO & REDES ================= */}
+            {/* ================= TAB: PREGUNTAS FRECUENTES (FAQ / AEO) ================= */}
+            {activeTab === 'faqs' && (
+              <div className="admin-section">
+                <div className="admin-section-head">
+                  <div>
+                    <h2 className="admin-h2">Preguntas Frecuentes (FAQ &amp; AEO)</h2>
+                    <p className="admin-sub">
+                      Edita, reordena o agrega preguntas en la parte inferior de la página. Al publicar, también se actualizan en Google (<code>FAQPage</code>) y buscadores con IA (<code>llms-full.txt</code>).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={`admin-section-switch ${draftSections.faq !== false ? 'is-on' : 'is-off'}`}
+                    onClick={() => handleToggleSection('faq')}
+                  >
+                    {draftSections.faq !== false ? <Eye size={14} /> : <EyeOff size={14} />}
+                    <span>{draftSections.faq !== false ? 'BLOQUE ACTIVO EN LA WEB' : 'BLOQUE OCULTO'}</span>
+                  </button>
+                </div>
+
+                {/* Add New FAQ Card */}
+                <div className="admin-card-box">
+                  <h3 className="admin-card-title-sm">Agregar Nueva Pregunta</h3>
+                  <div className="admin-stack-sm">
+                    <label className="admin-field">
+                      <span className="admin-field-label">PREGUNTA</span>
+                      <input
+                        type="text"
+                        className="admin-input"
+                        placeholder="Ej. ¿Cuánto tiempo toma diseñar una cocina o remodelación?"
+                        value={newFaqQuestion}
+                        onChange={(e) => setNewFaqQuestion(e.target.value)}
+                      />
+                    </label>
+                    <label className="admin-field">
+                      <span className="admin-field-label">RESPUESTA DIRECTA (IDEAL 35–65 PALABRAS)</span>
+                      <textarea
+                        rows={3}
+                        className="admin-input admin-textarea"
+                        placeholder="Respuesta clara y directa para tus clientes y motores de búsqueda..."
+                        value={newFaqAnswer}
+                        onChange={(e) => setNewFaqAnswer(e.target.value)}
+                      />
+                    </label>
+                    <div>
+                      <button
+                        type="button"
+                        className="wambra-btn-primary admin-btn-sm"
+                        onClick={handleAddFaq}
+                      >
+                        <Plus size={15} />
+                        <span>AGREGAR PREGUNTA</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Existing FAQs Editable List */}
+                <div className="admin-stack">
+                  {draftFaqs.length === 0 && (
+                    <div className="admin-card-box">
+                      <p className="admin-hint-sm">
+                        Aún no hay preguntas frecuentes. Agrega la primera arriba.
+                      </p>
+                    </div>
+                  )}
+                  {draftFaqs.map((faq, idx) => (
+                    <div key={faq.id || idx} className="admin-card-box">
+                      <div className="admin-card-box-head">
+                        <span className="wambra-d-badge">
+                          PREGUNTA {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <div className="admin-row-actions">
+                          <button
+                            type="button"
+                            className="admin-icon-btn"
+                            title="Subir pregunta"
+                            disabled={idx === 0}
+                            onClick={() => handleMoveFaq(idx, -1)}
+                          >
+                            <ArrowUp size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-icon-btn"
+                            title="Bajar pregunta"
+                            disabled={idx === draftFaqs.length - 1}
+                            onClick={() => handleMoveFaq(idx, 1)}
+                          >
+                            <ArrowDown size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-icon-btn is-danger"
+                            title="Eliminar pregunta"
+                            onClick={() => handleDeleteFaq(idx)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="admin-stack-sm">
+                        <label className="admin-field">
+                          <span className="admin-field-label">PREGUNTA</span>
+                          <input
+                            type="text"
+                            className="admin-input"
+                            value={faq.question}
+                            onChange={(e) =>
+                              updateDraft((d) => {
+                                d.studio.faqs[idx].question = e.target.value;
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="admin-field">
+                          <span className="admin-field-label">RESPUESTA</span>
+                          <textarea
+                            rows={3}
+                            className="admin-input admin-textarea"
+                            value={faq.answer}
+                            onChange={(e) =>
+                              updateDraft((d) => {
+                                d.studio.faqs[idx].answer = e.target.value;
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ================= TAB: SECCIONES WEB (ACTIVAR / DESACTIVAR) ================= */}
+            {activeTab === 'sections' && (
+              <div className="admin-section">
+                <div className="admin-section-head">
+                  <div>
+                    <h2 className="admin-h2">Visibilidad de Secciones</h2>
+                    <p className="admin-sub">
+                      Activa o desactiva cualquier sección de la web sin perder su contenido. El menú superior y la navegación se ajustan solos.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-btn-ghost"
+                    onClick={handleEnableAllSections}
+                  >
+                    <Eye size={15} />
+                    <span>ACTIVAR TODAS</span>
+                  </button>
+                </div>
+
+                <div className="admin-sections-grid">
+                  {/* Fixed Hero card */}
+                  <div className="admin-section-toggle-card is-fixed">
+                    <div className="admin-section-toggle-meta">
+                      <span className="wambra-d-badge">I · BASE</span>
+                      <h3>Portada Escultórica &amp; Escena 3D</h3>
+                      <p>
+                        Inicio principal con logo 3D, bloques interactivos y pie de página con acceso al administrador (siempre visible).
+                      </p>
+                    </div>
+                    <span className="admin-section-fixed-pill">SIEMPRE ACTIVA</span>
+                  </div>
+
+                  {SECTION_DEFINITIONS.map((sec) => {
+                    const isEnabled = draftSections[sec.key] !== false;
+                    return (
+                      <div
+                        key={sec.key}
+                        className={`admin-section-toggle-card ${isEnabled ? 'is-enabled' : 'is-disabled'}`}
+                      >
+                        <div className="admin-section-toggle-meta">
+                          <span className="wambra-d-badge">{sec.code}</span>
+                          <h3>{sec.title}</h3>
+                          <p>{sec.description}</p>
+                        </div>
+
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isEnabled}
+                          className={`admin-section-switch ${isEnabled ? 'is-on' : 'is-off'}`}
+                          onClick={() => handleToggleSection(sec.key)}
+                        >
+                          {isEnabled ? <Eye size={15} /> : <EyeOff size={15} />}
+                          <span>{isEnabled ? 'ACTIVA' : 'DESACTIVADA'}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ================= TAB: CONTACTO & REDES ================= */}
             {activeTab === 'contact' && (
               <div className="admin-section">
                 <div className="admin-section-head">

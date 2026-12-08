@@ -40,14 +40,22 @@ export function clearLocalDraft() {
   localStorage.removeItem(DRAFT_KEY);
 }
 
+export const DEFAULT_SECTIONS = {
+  intro: true,
+  nosotros: true,
+  proyectos: true,
+  laboratorio: true,
+  contacto: true,
+  faq: true,
+};
+
 /**
  * Loads the live published content.json from GitHub Pages / static public folder,
  * merged gracefully with defaults and any saved local admin draft.
  */
 export async function fetchPublishedContent() {
-  const base = import.meta.env.BASE_URL || './';
   try {
-    const res = await fetch(`${base}data/content.json?v=${Date.now()}`, {
+    const res = await fetch(`./data/content.json?v=${Date.now()}`, {
       cache: 'no-store',
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -59,10 +67,19 @@ export async function fetchPublishedContent() {
 }
 
 export function mergeWithDefaults(candidate) {
-  if (!candidate || typeof candidate !== 'object') return cloneContent(DEFAULT_CONTENT);
+  if (!candidate || typeof candidate !== 'object') {
+    const fallback = cloneContent(DEFAULT_CONTENT);
+    fallback.sections = { ...DEFAULT_SECTIONS, ...(fallback.sections || {}) };
+    return fallback;
+  }
   return {
     version: candidate.version || 1,
     updatedAt: candidate.updatedAt || DEFAULT_CONTENT.updatedAt,
+    sections: {
+      ...DEFAULT_SECTIONS,
+      ...(DEFAULT_CONTENT.sections || {}),
+      ...(candidate.sections || {}),
+    },
     studio: {
       ...DEFAULT_CONTENT.studio,
       ...(candidate.studio || {}),

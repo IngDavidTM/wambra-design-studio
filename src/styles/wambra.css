@@ -2133,6 +2133,12 @@ body[data-motion='paused'] .scroll-cue-line {
   }
 }
 
+.act-footer-only {
+  min-height: auto;
+  padding-top: 2rem;
+  padding-bottom: 4.5rem;
+}
+
 .wambra-footer {
   display: flex;
   align-items: center;

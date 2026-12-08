@@ -10,9 +10,8 @@ export function resolveAssetUrl(path) {
   ) {
     return path;
   }
-  const base = import.meta.env.BASE_URL || './';
   const clean = path.replace(/^\.?\//, '');
-  return `${base}${clean}`;
+  return `./${clean}`;
 }
 
 export const DEFAULT_CONTENT = initialContent;

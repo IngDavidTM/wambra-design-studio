@@ -85,6 +85,25 @@ export default function App() {
   const categories = content.categories;
   const projects = content.projects;
   const labDisciplines = content.labDisciplines;
+  const sections = useMemo(
+    () => ({
+      intro: true,
+      nosotros: true,
+      proyectos: true,
+      laboratorio: true,
+      contacto: true,
+      faq: true,
+      ...(content.sections || {}),
+    }),
+    [content.sections]
+  );
+
+  const visibleActs = useMemo(
+    () => SCROLL_ACTS.filter((act) => act.id === 'hero' || sections[act.id] !== false),
+    [sections]
+  );
+  const visibleActsRef = useRef(visibleActs);
+  visibleActsRef.current = visibleActs;
 
   const visibleProjects = useMemo(
     () => projects.filter((p) => p.published !== false),
@@ -220,12 +239,13 @@ export default function App() {
         setScrollPct(Math.round(progress * 100));
         setSpeedMetric(Math.min(24.9, Math.abs(velocity) * 0.42));
 
-        let currentAct = SCROLL_ACTS[0];
+        const activeList = visibleActsRef.current || SCROLL_ACTS;
+        let currentAct = activeList[0] || SCROLL_ACTS[0];
         const triggerY = window.innerHeight * 0.42;
-        for (let i = 0; i < SCROLL_ACTS.length; i++) {
-          const secEl = document.getElementById(SCROLL_ACTS[i].id);
+        for (let i = 0; i < activeList.length; i++) {
+          const secEl = document.getElementById(activeList[i].id);
           if (secEl && secEl.getBoundingClientRect().top <= triggerY) {
-            currentAct = SCROLL_ACTS[i];
+            currentAct = activeList[i];
           }
         }
         setActiveAct((prev) => (prev.id === currentAct.id ? prev : currentAct));
@@ -473,7 +493,7 @@ export default function App() {
         </a>
 
         <nav className="header-nav" aria-label="Navegación principal">
-          {SCROLL_ACTS.map((act) => (
+          {visibleActs.map((act) => (
             <a
               key={act.id}
               href={`#${act.id}`}
@@ -515,11 +535,15 @@ export default function App() {
           </button>
 
           <a
-            href="#contacto"
+            href={sections.contacto !== false ? '#contacto' : studio.contact.whatsappUrl}
+            target={sections.contacto !== false ? undefined : '_blank'}
+            rel={sections.contacto !== false ? undefined : 'noreferrer'}
             className="header-cta-d"
             onClick={(e) => {
-              e.preventDefault();
-              scrollToSection('contacto');
+              if (sections.contacto !== false) {
+                e.preventDefault();
+                scrollToSection('contacto');
+              }
             }}
             data-cursor="CONTACTO"
           >
@@ -601,15 +625,23 @@ export default function App() {
             </p>
 
             <div className="hero-actions hero-stagger">
-              <button
-                type="button"
-                className="wambra-btn-primary"
-                onClick={() => scrollToSection('proyectos')}
-                data-cursor="EXPLORAR"
-              >
-                <span>EXPLORAR PORTAFOLIO</span>
-                <ArrowDown size={17} />
-              </button>
+              {(sections.proyectos !== false || visibleActs.length > 1) && (
+                <button
+                  type="button"
+                  className="wambra-btn-primary"
+                  onClick={() =>
+                    scrollToSection(
+                      sections.proyectos !== false ? 'proyectos' : visibleActs[1]?.id || 'contacto'
+                    )
+                  }
+                  data-cursor="EXPLORAR"
+                >
+                  <span>
+                    {sections.proyectos !== false ? 'EXPLORAR PORTAFOLIO' : 'EXPLORAR ESTUDIO'}
+                  </span>
+                  <ArrowDown size={17} />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -622,250 +654,268 @@ export default function App() {
               </button>
             </div>
 
-            <button
-              type="button"
-              className="hero-scroll-cue hero-stagger"
-              onClick={() => scrollToSection('intro')}
-              aria-label="Bajar a Introducción"
-              data-cursor="SCROLL"
-            >
-              <span className="scroll-cue-line" />
-              <span className="scroll-cue-text">RECORRER EL ESPACIO</span>
-            </button>
+            {visibleActs.length > 1 && (
+              <button
+                type="button"
+                className="hero-scroll-cue hero-stagger"
+                onClick={() => scrollToSection(visibleActs[1].id)}
+                aria-label={`Bajar a ${visibleActs[1].label}`}
+                data-cursor="SCROLL"
+              >
+                <span className="scroll-cue-line" />
+                <span className="scroll-cue-text">RECORRER EL ESPACIO</span>
+              </button>
+            )}
           </div>
         </section>
 
         {/* ================= ACTO II: INTRODUCCIÓN / MANIFIESTO ================= */}
-        <section id="intro" className="act-section act-intro" aria-label="Introducción y filosofía">
-          <div className="intro-container">
-            <div className="intro-panel wambra-arch-panel reveal-up">
-              <div className="intro-kicker-row">
-                <span className="section-kicker">II · FILOSOFÍA ESPACIAL</span>
-                <WambraCubeClusterSVG className="intro-mini-cubes" />
-              </div>
-
-              <h2 className="display-headline">
-                <WambraWord text="INTRODUCCIÓN" oStyle="cube" />
-              </h2>
-
-              <p className="manifesto-lead">{studio.introLead}</p>
-
-              <p className="manifesto-body">{studio.introduction}</p>
-
-              <div className="intro-pillars">
-                {(studio.introPillars || []).map((pil, idx) => (
-                  <div key={idx} className="intro-pillar wambra-d-card">
-                    <span className="pillar-num">{pil.num}</span>
-                    <span className="pillar-label">{pil.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ================= ACTO III: NOSOTROS / EQUIPO FUNDADOR ================= */}
-        <section id="nosotros" className="act-section act-studio" aria-label="Nosotros — Equipo fundador">
-          <div className="studio-grid">
-            {/* Left: Concrete D-Arch monolith housing the authentic collage portraits */}
-            <div className="studio-visual-col reveal-up">
-              <div className="studio-concrete-d-frame wambra-concrete-surface">
-                <div className="studio-collage-wrap" data-cursor="FUNDADORES">
-                  <img
-                    src={resolveAssetUrl(studio.foundersDuoImage)}
-                    alt={`${studio.name} — Equipo fundador`}
-                    className="studio-collage-img"
-                    loading="lazy"
-                  />
+        {sections.intro !== false && (
+          <section id="intro" className="act-section act-intro" aria-label="Introducción y filosofía">
+            <div className="intro-container">
+              <div className="intro-panel wambra-arch-panel reveal-up">
+                <div className="intro-kicker-row">
+                  <span className="section-kicker">II · FILOSOFÍA ESPACIAL</span>
+                  <WambraCubeClusterSVG className="intro-mini-cubes" />
                 </div>
-                <div className="studio-founders-captions">
-                  {(studio.founders || []).map((f, idx) => (
-                    <div key={f.id || idx} className="founder-caption-card">
-                      <h3>{f.name}</h3>
-                      <p className="founder-role">{f.role}</p>
-                      <p className="founder-focus">{f.focus}</p>
+
+                <h2 className="display-headline">
+                  <WambraWord text="INTRODUCCIÓN" oStyle="cube" />
+                </h2>
+
+                <p className="manifesto-lead">{studio.introLead}</p>
+
+                <p className="manifesto-body">{studio.introduction}</p>
+
+                <div className="intro-pillars">
+                  {(studio.introPillars || []).map((pil, idx) => (
+                    <div key={idx} className="intro-pillar wambra-d-card">
+                      <span className="pillar-num">{pil.num}</span>
+                      <span className="pillar-label">{pil.label}</span>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
+          </section>
+        )}
 
-            {/* Right: Nosotros narrative */}
-            <div className="studio-text-col reveal-up">
-              <span className="section-kicker">III · EL ESTUDIO</span>
-              <h2 className="display-headline">
-                <WambraWord text="NOSOTROS" oStyle="cube" />
-              </h2>
-
-              <p className="studio-lead">{studio.aboutLead}</p>
-
-              <p className="studio-body">{studio.about}</p>
-
-              <div className="studio-values-grid">
-                {(studio.values || []).map((v, idx) => (
-                  <div key={v.code || idx} className="studio-value-box">
-                    <span className="val-code">{v.code}</span>
-                    <h4>{v.title}</h4>
-                    <p>{v.description}</p>
+        {/* ================= ACTO III: NOSOTROS / EQUIPO FUNDADOR ================= */}
+        {sections.nosotros !== false && (
+          <section id="nosotros" className="act-section act-studio" aria-label="Nosotros — Equipo fundador">
+            <div className="studio-grid">
+              {/* Left: Concrete D-Arch monolith housing the authentic collage portraits */}
+              <div className="studio-visual-col reveal-up">
+                <div className="studio-concrete-d-frame wambra-concrete-surface">
+                  <div className="studio-collage-wrap" data-cursor="FUNDADORES">
+                    <img
+                      src={resolveAssetUrl(studio.foundersDuoImage)}
+                      alt={`${studio.name} — Equipo fundador`}
+                      className="studio-collage-img"
+                      loading="lazy"
+                    />
                   </div>
-                ))}
+                  <div className="studio-founders-captions">
+                    {(studio.founders || []).map((f, idx) => (
+                      <div key={f.id || idx} className="founder-caption-card">
+                        <h3>{f.name}</h3>
+                        <p className="founder-role">{f.role}</p>
+                        <p className="founder-focus">{f.focus}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Nosotros narrative */}
+              <div className="studio-text-col reveal-up">
+                <span className="section-kicker">III · EL ESTUDIO</span>
+                <h2 className="display-headline">
+                  <WambraWord text="NOSOTROS" oStyle="cube" />
+                </h2>
+
+                <p className="studio-lead">{studio.aboutLead}</p>
+
+                <p className="studio-body">{studio.about}</p>
+
+                <div className="studio-values-grid">
+                  {(studio.values || []).map((v, idx) => (
+                    <div key={v.code || idx} className="studio-value-box">
+                      <span className="val-code">{v.code}</span>
+                      <h4>{v.title}</h4>
+                      <p>{v.description}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ================= ACTO IV: GALERÍA ESPACIAL VIVA ================= */}
-        <SpatialGallery
-          categories={categories}
-          projects={projects}
-          onOpenProject={openProjectWithTransition}
-          onGalleryProgress={handleGalleryProgress}
-          scrollVelocityRef={scrollVelocityRef}
-          paused={paused}
-        />
+        {sections.proyectos !== false && (
+          <SpatialGallery
+            categories={categories}
+            projects={projects}
+            onOpenProject={openProjectWithTransition}
+            onGalleryProgress={handleGalleryProgress}
+            scrollVelocityRef={scrollVelocityRef}
+            paused={paused}
+          />
+        )}
 
         {/* ================= ACTO V: LABORATORIO & MAQUETA 3D INTERACTIVA ================= */}
+        {sections.laboratorio !== false && (
+          <section
+            id="laboratorio"
+            className="act-section act-lab"
+            aria-label="Laboratorio Creativo — Maqueta 3D Interactiva"
+          >
+            <div className="lab-layout">
+              <div className="lab-controls-col reveal-up">
+                <span className="section-kicker">V · LABORATORIO &amp; MAQUETA 3D</span>
+                <h2 className="display-headline lab-headline">
+                  <WambraWord text="EXPLORA" oStyle="cube" /> EN 3D
+                </h2>
+                <p className="lab-intro">{studio.labIntro}</p>
+
+                <div className="lab-discipline-list" role="tablist" aria-label="Disciplinas WAMBRA">
+                  {labDisciplines.map((disc) => {
+                    const isSelected = activeLab?.id === disc.id;
+                    return (
+                      <button
+                        key={disc.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        className={`lab-disc-item ${isSelected ? 'is-active' : ''}`}
+                        onClick={() => handleSelectLab(disc)}
+                        data-cursor="VER MAQUETA"
+                      >
+                        <div className="lab-disc-head">
+                          <span className="lab-disc-num">{disc.number}</span>
+                          <span className="lab-disc-title">{disc.title}</span>
+                          <ArrowUpRight size={18} className="lab-disc-arrow" />
+                        </div>
+                        <p className="lab-disc-summary">{disc.summary}</p>
+                        <div className="lab-disc-tags">
+                          {(disc.deliverables || []).map((d) => (
+                            <span key={d} className="wambra-d-chip-sm">
+                              {d}
+                            </span>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right: Dedicated Interactive 3D Architectural Scale Model */}
+              <div className="lab-viewport-col reveal-up">
+                {activeLab && <WambraMaqueta3D discipline={activeLab} paused={paused} />}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ================= ACTO VI: CONTACTO, FAQ & PIE DE PÁGINA ================= */}
         <section
-          id="laboratorio"
-          className="act-section act-lab"
-          aria-label="Laboratorio Creativo — Maqueta 3D Interactiva"
+          id="contacto"
+          className={`act-section act-contact ${
+            sections.contacto === false && sections.faq === false ? 'act-footer-only' : ''
+          }`}
+          aria-label="Contacto WAMBRA"
         >
-          <div className="lab-layout">
-            <div className="lab-controls-col reveal-up">
-              <span className="section-kicker">V · LABORATORIO &amp; MAQUETA 3D</span>
-              <h2 className="display-headline lab-headline">
-                <WambraWord text="EXPLORA" oStyle="cube" /> EN 3D
-              </h2>
-              <p className="lab-intro">{studio.labIntro}</p>
-
-              <div className="lab-discipline-list" role="tablist" aria-label="Disciplinas WAMBRA">
-                {labDisciplines.map((disc) => {
-                  const isSelected = activeLab?.id === disc.id;
-                  return (
-                    <button
-                      key={disc.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      className={`lab-disc-item ${isSelected ? 'is-active' : ''}`}
-                      onClick={() => handleSelectLab(disc)}
-                      data-cursor="VER MAQUETA"
-                    >
-                      <div className="lab-disc-head">
-                        <span className="lab-disc-num">{disc.number}</span>
-                        <span className="lab-disc-title">{disc.title}</span>
-                        <ArrowUpRight size={18} className="lab-disc-arrow" />
-                      </div>
-                      <p className="lab-disc-summary">{disc.summary}</p>
-                      <div className="lab-disc-tags">
-                        {(disc.deliverables || []).map((d) => (
-                          <span key={d} className="wambra-d-chip-sm">
-                            {d}
-                          </span>
-                        ))}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Right: Dedicated Interactive 3D Architectural Scale Model */}
-            <div className="lab-viewport-col reveal-up">
-              {activeLab && <WambraMaqueta3D discipline={activeLab} paused={paused} />}
-            </div>
-          </div>
-        </section>
-
-        {/* ================= ACTO VI: CONTACTO ================= */}
-        <section id="contacto" className="act-section act-contact" aria-label="Contacto WAMBRA">
           <div className="contact-container reveal-up">
-            <div className="contact-monolith wambra-arch-panel">
-              <span className="section-kicker">VI · CONVERSEMOS</span>
-              <h2 className="display-headline contact-headline">
-                <WambraWord text="CONTACTO" oStyle="circle" />
-              </h2>
+            {sections.contacto !== false && (
+              <div className="contact-monolith wambra-arch-panel">
+                <span className="section-kicker">VI · CONVERSEMOS</span>
+                <h2 className="display-headline contact-headline">
+                  <WambraWord text="CONTACTO" oStyle="circle" />
+                </h2>
 
-              <p className="contact-lead">{studio.contactLead}</p>
+                <p className="contact-lead">{studio.contactLead}</p>
 
-              <div className="contact-cards-grid">
-                <a
-                  href={studio.contact.whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="contact-action-card is-primary"
-                  data-cursor="WHATSAPP"
-                >
-                  <div className="contact-card-icon">
-                    <Phone size={20} />
-                  </div>
-                  <div className="contact-card-body">
-                    <span className="contact-card-label">WHATSAPP DIRECTO</span>
-                    <span className="contact-card-value">{studio.contact.phone}</span>
-                  </div>
-                  <ArrowUpRight size={19} className="contact-card-arrow" />
-                </a>
+                <div className="contact-cards-grid">
+                  <a
+                    href={studio.contact.whatsappUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="contact-action-card is-primary"
+                    data-cursor="WHATSAPP"
+                  >
+                    <div className="contact-card-icon">
+                      <Phone size={20} />
+                    </div>
+                    <div className="contact-card-body">
+                      <span className="contact-card-label">WHATSAPP DIRECTO</span>
+                      <span className="contact-card-value">{studio.contact.phone}</span>
+                    </div>
+                    <ArrowUpRight size={19} className="contact-card-arrow" />
+                  </a>
 
-                <button
-                  type="button"
-                  className="contact-action-card"
-                  onClick={handleCopyEmail}
-                  data-cursor={copiedEmail ? 'COPIADO' : 'COPIAR'}
-                >
-                  <div className="contact-card-icon">
-                    {copiedEmail ? <Check size={20} /> : <Mail size={20} />}
-                  </div>
-                  <div className="contact-card-body">
-                    <span className="contact-card-label">
-                      {copiedEmail ? 'CORREO COPIADO AL PORTAPAPELES' : 'CORREO ELECTRÓNICO'}
-                    </span>
-                    <span className="contact-card-value">{studio.contact.email}</span>
-                  </div>
-                  <Copy size={17} className="contact-card-arrow" />
-                </button>
+                  <button
+                    type="button"
+                    className="contact-action-card"
+                    onClick={handleCopyEmail}
+                    data-cursor={copiedEmail ? 'COPIADO' : 'COPIAR'}
+                  >
+                    <div className="contact-card-icon">
+                      {copiedEmail ? <Check size={20} /> : <Mail size={20} />}
+                    </div>
+                    <div className="contact-card-body">
+                      <span className="contact-card-label">
+                        {copiedEmail ? 'CORREO COPIADO AL PORTAPAPELES' : 'CORREO ELECTRÓNICO'}
+                      </span>
+                      <span className="contact-card-value">{studio.contact.email}</span>
+                    </div>
+                    <Copy size={17} className="contact-card-arrow" />
+                  </button>
 
-                <a
-                  href={studio.contact.instagramUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="contact-action-card"
-                  data-cursor="INSTAGRAM"
-                >
-                  <div className="contact-card-icon">
-                    <Instagram size={20} />
-                  </div>
-                  <div className="contact-card-body">
-                    <span className="contact-card-label">INSTAGRAM</span>
-                    <span className="contact-card-value">{studio.contact.instagramHandle}</span>
-                  </div>
-                  <ArrowUpRight size={19} className="contact-card-arrow" />
-                </a>
+                  <a
+                    href={studio.contact.instagramUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="contact-action-card"
+                    data-cursor="INSTAGRAM"
+                  >
+                    <div className="contact-card-icon">
+                      <Instagram size={20} />
+                    </div>
+                    <div className="contact-card-body">
+                      <span className="contact-card-label">INSTAGRAM</span>
+                      <span className="contact-card-value">{studio.contact.instagramHandle}</span>
+                    </div>
+                    <ArrowUpRight size={19} className="contact-card-arrow" />
+                  </a>
+                </div>
+
+                <div className="contact-secondary-links">
+                  <a
+                    href={studio.contact.behancePortfolioUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="wambra-d-link"
+                    data-cursor="BEHANCE"
+                  >
+                    PORTAFOLIO BEHANCE <ArrowUpRight size={15} />
+                  </a>
+                  <a
+                    href={studio.contact.linktreeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="wambra-d-link"
+                    data-cursor="LINKTREE"
+                  >
+                    LINKTREE OFICIAL <ArrowUpRight size={15} />
+                  </a>
+                </div>
               </div>
-
-              <div className="contact-secondary-links">
-                <a
-                  href={studio.contact.behancePortfolioUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="wambra-d-link"
-                  data-cursor="BEHANCE"
-                >
-                  PORTAFOLIO BEHANCE <ArrowUpRight size={15} />
-                </a>
-                <a
-                  href={studio.contact.linktreeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="wambra-d-link"
-                  data-cursor="LINKTREE"
-                >
-                  LINKTREE OFICIAL <ArrowUpRight size={15} />
-                </a>
-              </div>
-            </div>
+            )}
 
             {/* AEO / GEO Authoritative Q&A Block (Native semantic <details>, 1:1 with FAQPage JSON-LD) */}
-            {(studio.faqs || []).length > 0 && (
+            {sections.faq !== false && (studio.faqs || []).length > 0 && (
               <div
                 id="preguntas-frecuentes"
                 className="contact-faq-panel wambra-arch-panel"
