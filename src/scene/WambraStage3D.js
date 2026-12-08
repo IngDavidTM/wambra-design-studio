@@ -1,9 +1,30 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /**
- * Generates procedural tactile mineral/concrete/paper textures + matching bump maps
- * directly matching WAMBRA's Behance material DNA (pitted lavender concrete,
- * speckled ochre sandstone, architectural purple stock).
+ * Invokes a drawing callback across seamless tile boundaries when a shape
+ * sits within `margin` pixels of any edge of a `size x size` canvas.
+ */
+function drawSeamless(size, x, y, margin, drawFn) {
+  const xs = [x];
+  const ys = [y];
+  if (x < margin) xs.push(x + size);
+  else if (x > size - margin) xs.push(x - size);
+  if (y < margin) ys.push(y + size);
+  else if (y > size - margin) ys.push(y - size);
+
+  for (let ix = 0; ix < xs.length; ix++) {
+    for (let iy = 0; iy < ys.length; iy++) {
+      drawFn(xs[ix], ys[iy]);
+    }
+  }
+}
+
+/**
+ * Generates high-definition seamless procedural PBR mineral/concrete/sandstone textures
+ * (albedo map + Sobel tangent-space normalMap + micro-surface roughnessMap)
+ * preserving WAMBRA's exact Behance material palette.
  */
 function createMineralTextures({
   baseHex = '#ECCA75',
@@ -11,110 +32,337 @@ function createMineralTextures({
   speckleB = '#F8E3A6',
   pores = 420,
   grainCount = 3400,
-  size = 512,
+  normalStrength = 2.1,
+  anisotropy = 8,
+  size = 1024,
 }) {
+  const scale = size / 512;
+
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = size;
   colorCanvas.height = size;
   const ctx = colorCanvas.getContext('2d');
 
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
-  const bctx = bumpCanvas.getContext('2d');
+  const heightCanvas = document.createElement('canvas');
+  heightCanvas.width = size;
+  heightCanvas.height = size;
+  const hctx = heightCanvas.getContext('2d');
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rctx = roughCanvas.getContext('2d');
 
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
 
-  bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, size, size);
+  // Neutral mid-height (128) and normalized base roughness (~228/255 = 0.894)
+  hctx.fillStyle = '#808080';
+  hctx.fillRect(0, 0, size, size);
 
-  // Subtle mottled clouds for plaster/concrete authenticity
-  for (let i = 0; i < 45; i++) {
+  rctx.fillStyle = '#E4E4E4';
+  rctx.fillRect(0, 0, size, size);
+
+  // 1. Subtle mottled plaster/cast-stone clouds (seamlessly wrapped)
+  for (let i = 0; i < 64; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = 35 + Math.random() * 95;
-    const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
-    grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(40,25,65,0.06)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
+    const r = (36 + Math.random() * 98) * scale;
+    const isLight = i % 2 === 0;
 
-    const bgrad = bctx.createRadialGradient(x, y, 2, x, y, r);
-    bgrad.addColorStop(0, i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)');
-    bgrad.addColorStop(1, 'rgba(128,128,128,0)');
-    bctx.fillStyle = bgrad;
-    bctx.fillRect(0, 0, size, size);
+    drawSeamless(size, x, y, r, (ox, oy) => {
+      const grad = ctx.createRadialGradient(ox, oy, 2, ox, oy, r);
+      grad.addColorStop(0, isLight ? 'rgba(255,255,255,0.055)' : 'rgba(40,25,65,0.055)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ox, oy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      const hgrad = hctx.createRadialGradient(ox, oy, 2, ox, oy, r);
+      hgrad.addColorStop(0, isLight ? 'rgba(255,255,255,0.085)' : 'rgba(0,0,0,0.085)');
+      hgrad.addColorStop(1, 'rgba(128,128,128,0)');
+      hctx.fillStyle = hgrad;
+      hctx.beginPath();
+      hctx.arc(ox, oy, r, 0, Math.PI * 2);
+      hctx.fill();
+
+      const rgrad = rctx.createRadialGradient(ox, oy, 2, ox, oy, r);
+      rgrad.addColorStop(0, isLight ? 'rgba(205,205,205,0.16)' : 'rgba(250,250,250,0.16)');
+      rgrad.addColorStop(1, 'rgba(228,228,228,0)');
+      rctx.fillStyle = rgrad;
+      rctx.beginPath();
+      rctx.arc(ox, oy, r, 0, Math.PI * 2);
+      rctx.fill();
+    });
   }
 
-  // Fine mineral grain speckles
-  for (let i = 0; i < grainCount; i++) {
+  // 2. Fine mineral aggregate & quartz/sandstone grain speckles
+  const scaledGrains = Math.round(grainCount * 2.6);
+  for (let i = 0; i < scaledGrains; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const s = 0.7 + Math.random() * 1.9;
-    ctx.fillStyle = Math.random() > 0.45 ? speckleA : speckleB;
-    ctx.globalAlpha = 0.14 + Math.random() * 0.22;
-    ctx.fillRect(x, y, s, s);
+    const s = (0.65 + Math.random() * 1.85) * scale;
+    const isLightGrain = Math.random() <= 0.45;
+    const alpha = 0.14 + Math.random() * 0.22;
+    const raised = Math.random() > 0.48;
 
-    bctx.fillStyle = Math.random() > 0.5 ? '#9c9c9c' : '#646464';
-    bctx.globalAlpha = 0.28;
-    bctx.fillRect(x, y, s, s);
+    drawSeamless(size, x, y, s + 2, (ox, oy) => {
+      ctx.fillStyle = isLightGrain ? speckleB : speckleA;
+      ctx.globalAlpha = alpha;
+      ctx.fillRect(ox, oy, s, s);
+
+      hctx.fillStyle = raised ? '#A6A6A6' : '#5C5C5C';
+      hctx.globalAlpha = 0.34;
+      hctx.fillRect(ox, oy, s, s);
+
+      // Crystalline light flecks have slightly smoother satin micro-roughness
+      rctx.fillStyle = isLightGrain ? '#B4B4B4' : '#F0F0F0';
+      rctx.globalAlpha = 0.32;
+      rctx.fillRect(ox, oy, s, s);
+    });
   }
 
-  // Cast concrete / sandstone air pores
-  for (let i = 0; i < pores; i++) {
+  // 3. Tactile cast-concrete / cut-sandstone air pores with soft recessed rims
+  const scaledPores = Math.round(pores * 2.1);
+  for (let i = 0; i < scaledPores; i++) {
     const x = Math.random() * size;
     const y = Math.random() * size;
-    const r = 0.8 + Math.random() * 3.1;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = speckleA;
-    ctx.globalAlpha = 0.25 + Math.random() * 0.25;
-    ctx.fill();
+    const r = (0.75 + Math.random() * 2.85) * scale;
+    const cAlpha = 0.24 + Math.random() * 0.24;
 
-    bctx.beginPath();
-    bctx.arc(x, y, r, 0, Math.PI * 2);
-    bctx.fillStyle = '#252525';
-    bctx.globalAlpha = 0.55;
-    bctx.fill();
+    drawSeamless(size, x, y, r + 3, (ox, oy) => {
+      ctx.globalAlpha = cAlpha;
+      ctx.beginPath();
+      ctx.arc(ox, oy, r, 0, Math.PI * 2);
+      ctx.fillStyle = speckleA;
+      ctx.fill();
+
+      // Smooth conical/hemispherical depression in height map for clean normal bevels
+      const pGrad = hctx.createRadialGradient(ox, oy, r * 0.12, ox, oy, r * 1.25);
+      pGrad.addColorStop(0, 'rgba(18,18,18,0.72)');
+      pGrad.addColorStop(0.72, 'rgba(42,42,42,0.42)');
+      pGrad.addColorStop(1, 'rgba(128,128,128,0)');
+      hctx.globalAlpha = 1;
+      hctx.fillStyle = pGrad;
+      hctx.beginPath();
+      hctx.arc(ox, oy, r * 1.25, 0, Math.PI * 2);
+      hctx.fill();
+
+      // Pores are more matte inside (higher roughness)
+      rctx.globalAlpha = 0.55;
+      rctx.beginPath();
+      rctx.arc(ox, oy, r, 0, Math.PI * 2);
+      rctx.fillStyle = '#FFFFFF';
+      rctx.fill();
+    });
   }
 
   ctx.globalAlpha = 1;
-  bctx.globalAlpha = 1;
+  hctx.globalAlpha = 1;
+  rctx.globalAlpha = 1;
+
+  // 4. Convert height buffer into a crisp Sobel 3x3 tangent-space Normal Map
+  const hData = hctx.getImageData(0, 0, size, size).data;
+  const normalCanvas = document.createElement('canvas');
+  normalCanvas.width = size;
+  normalCanvas.height = size;
+  const nctx = normalCanvas.getContext('2d');
+  const nImg = nctx.createImageData(size, size);
+  const nData = nImg.data;
+  const mask = size - 1; // size is power-of-two (1024)
+  const inv255 = normalStrength / 255;
+
+  for (let y = 0; y < size; y++) {
+    const ym1 = ((y - 1) & mask) * size;
+    const y0 = y * size;
+    const yp1 = ((y + 1) & mask) * size;
+
+    for (let x = 0; x < size; x++) {
+      const xm1 = (x - 1) & mask;
+      const xp1 = (x + 1) & mask;
+
+      const tl = hData[(ym1 + xm1) << 2];
+      const t = hData[(ym1 + x) << 2];
+      const tr = hData[(ym1 + xp1) << 2];
+      const l = hData[(y0 + xm1) << 2];
+      const r = hData[(y0 + xp1) << 2];
+      const bl = hData[(yp1 + xm1) << 2];
+      const b = hData[(yp1 + x) << 2];
+      const br = hData[(yp1 + xp1) << 2];
+
+      const dX = (tr + 2 * r + br - (tl + 2 * l + bl)) * inv255;
+      const dY = (bl + 2 * b + br - (tl + 2 * t + tr)) * inv255;
+
+      const nx = -dX;
+      const ny = dY;
+      const nz = 1.0;
+      const invLen = 1.0 / Math.hypot(nx, ny, nz);
+
+      const idx = (y0 + x) << 2;
+      nData[idx] = (nx * invLen * 0.5 + 0.5) * 255;
+      nData[idx + 1] = (ny * invLen * 0.5 + 0.5) * 255;
+      nData[idx + 2] = (nz * invLen * 0.5 + 0.5) * 255;
+      nData[idx + 3] = 255;
+    }
+  }
+  nctx.putImageData(nImg, 0, 0);
 
   const map = new THREE.CanvasTexture(colorCanvas);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = anisotropy;
 
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  const normalMap = new THREE.CanvasTexture(normalCanvas);
+  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.anisotropy = anisotropy;
 
-  return { map, bumpMap };
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.anisotropy = anisotropy;
+
+  return { map, normalMap, roughnessMap };
 }
 
 /**
- * Builds WAMBRA's exact notched 3D L-block cantilever geometry (from slide_01, slide_05, slide_07).
+ * Generates a soft circular bokeh sprite texture so floating architectural dust motes
+ * render as smooth optical spheres instead of hard pixel squares.
+ */
+function createMoteSpriteTexture() {
+  const size = 64;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const half = size / 2;
+  const g = ctx.createRadialGradient(half, half, 1, half, half, half);
+  g.addColorStop(0, 'rgba(255, 250, 232, 1)');
+  g.addColorStop(0.42, 'rgba(245, 219, 140, 0.72)');
+  g.addColorStop(1, 'rgba(245, 219, 140, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Applies uniform world-scale tri-planar box UVs per triangle on non-indexed
+ * ExtrudeGeometry meshes so side walls, bevels, and curved arches have crisp,
+ * un-stretched mineral pores matching the front faces.
+ */
+function applyArchitecturalUVs(geometry, uvScale = 0.65) {
+  const pos = geometry.attributes.position;
+  let uv = geometry.attributes.uv;
+  if (!uv || uv.count !== pos.count) {
+    uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+    geometry.setAttribute('uv', uv);
+  }
+
+  const vA = new THREE.Vector3();
+  const vB = new THREE.Vector3();
+  const vC = new THREE.Vector3();
+  const cb = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    vA.fromBufferAttribute(pos, i);
+    vB.fromBufferAttribute(pos, i + 1);
+    vC.fromBufferAttribute(pos, i + 2);
+
+    cb.subVectors(vC, vB);
+    ab.subVectors(vA, vB);
+    cb.cross(ab);
+
+    const ax = Math.abs(cb.x);
+    const ay = Math.abs(cb.y);
+    const az = Math.abs(cb.z);
+
+    for (let k = 0; k < 3; k++) {
+      const idx = i + k;
+      const vx = pos.getX(idx);
+      const vy = pos.getY(idx);
+      const vz = pos.getZ(idx);
+
+      if (az >= ax && az >= ay) {
+        uv.setXY(idx, vx * uvScale, vy * uvScale);
+      } else if (ax >= ay) {
+        uv.setXY(idx, vz * uvScale, vy * uvScale);
+      } else {
+        uv.setXY(idx, vx * uvScale, vz * uvScale);
+      }
+    }
+  }
+  uv.needsUpdate = true;
+  return geometry;
+}
+
+/**
+ * Builds a C1-continuous 2D THREE.Shape with smooth micro-filleted corners
+ * for both convex outer edges and concave architectural notches.
+ */
+function createFilletedPolygonShape(points, cornerRadius = 0.032) {
+  const shape = new THREE.Shape();
+  const n = points.length;
+
+  for (let i = 0; i < n; i++) {
+    const prev = points[(i - 1 + n) % n];
+    const curr = points[i];
+    const next = points[(i + 1) % n];
+
+    const v1x = prev[0] - curr[0];
+    const v1y = prev[1] - curr[1];
+    const len1 = Math.hypot(v1x, v1y) || 1;
+
+    const v2x = next[0] - curr[0];
+    const v2y = next[1] - curr[1];
+    const len2 = Math.hypot(v2x, v2y) || 1;
+
+    const r = Math.min(cornerRadius, len1 * 0.35, len2 * 0.35);
+    const startX = curr[0] + (v1x / len1) * r;
+    const startY = curr[1] + (v1y / len1) * r;
+    const endX = curr[0] + (v2x / len2) * r;
+    const endY = curr[1] + (v2y / len2) * r;
+
+    if (i === 0) {
+      shape.moveTo(startX, startY);
+    } else {
+      shape.lineTo(startX, startY);
+    }
+    shape.quadraticCurveTo(curr[0], curr[1], endX, endY);
+  }
+  shape.closePath();
+  return shape;
+}
+
+/**
+ * Builds WAMBRA's exact notched 3D L-block cantilever geometry (from slide_01, slide_05, slide_07)
+ * with smooth 3D chamfers on all 6 profile edges as well as front/back caps.
  */
 function createWambraLBlockGeometry(size = 0.92, depth = 0.88) {
   const s = size / 2;
-  const shape = new THREE.Shape();
-  shape.moveTo(-s, -s);
-  shape.lineTo(0, -s);
-  shape.lineTo(0, 0);
-  shape.lineTo(s, 0);
-  shape.lineTo(s, s);
-  shape.lineTo(-s, s);
-  shape.closePath();
+  const shape = createFilletedPolygonShape(
+    [
+      [-s, -s],
+      [0, -s],
+      [0, 0],
+      [s, 0],
+      [s, s],
+      [-s, s],
+    ],
+    0.034
+  );
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
-    bevelThickness: 0.038,
-    bevelSize: 0.032,
-    bevelSegments: 3,
+    bevelThickness: 0.042,
+    bevelSize: 0.036,
+    bevelSegments: 6,
+    curveSegments: 14,
   });
   geo.center();
-  return geo;
+  return applyArchitecturalUVs(geo, 0.88);
 }
 
 /**
@@ -122,23 +370,28 @@ function createWambraLBlockGeometry(size = 0.92, depth = 0.88) {
  * directly from DESIGN STUDIO letters and the concrete slab on slides 07, 24, 35).
  */
 function createWambraDMonolithGeometry(radius = 2.6, depth = 0.42) {
+  const lx = -radius * 0.72;
+  const cr = 0.085;
   const shape = new THREE.Shape();
-  shape.moveTo(-radius * 0.72, -radius);
+  shape.moveTo(lx + cr, -radius);
   shape.lineTo(0, -radius);
   shape.absarc(0, 0, radius, -Math.PI / 2, Math.PI / 2, false);
-  shape.lineTo(-radius * 0.72, radius);
+  shape.lineTo(lx + cr, radius);
+  shape.quadraticCurveTo(lx, radius, lx, radius - cr);
+  shape.lineTo(lx, -radius + cr);
+  shape.quadraticCurveTo(lx, -radius, lx + cr, -radius);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
-    bevelThickness: 0.06,
-    bevelSize: 0.05,
-    bevelSegments: 4,
-    curveSegments: 48,
+    bevelThickness: 0.066,
+    bevelSize: 0.056,
+    bevelSegments: 7,
+    curveSegments: 96,
   });
   geo.center();
-  return geo;
+  return applyArchitecturalUVs(geo, 0.44);
 }
 
 /**
@@ -148,28 +401,34 @@ function createWambraVaultArchGeometry(width = 3.2, height = 1.65, thickness = 0
   const outerR = width / 2;
   const innerR = Math.max(0.2, outerR - thickness);
   const legH = Math.max(0.2, height - outerR * 0.55);
+  const fr = Math.min(0.028, thickness * 0.22);
 
   const shape = new THREE.Shape();
-  shape.moveTo(-outerR, -legH);
+  shape.moveTo(-outerR, -legH + fr);
   shape.lineTo(-outerR, 0);
   shape.absarc(0, 0, outerR, Math.PI, 0, true);
-  shape.lineTo(outerR, -legH);
-  shape.lineTo(innerR, -legH);
+  shape.lineTo(outerR, -legH + fr);
+  shape.quadraticCurveTo(outerR, -legH, outerR - fr, -legH);
+  shape.lineTo(innerR + fr, -legH);
+  shape.quadraticCurveTo(innerR, -legH, innerR, -legH + fr);
   shape.lineTo(innerR, 0);
   shape.absarc(0, 0, innerR, 0, Math.PI, false);
-  shape.lineTo(-innerR, -legH);
+  shape.lineTo(-innerR, -legH + fr);
+  shape.quadraticCurveTo(-innerR, -legH, -innerR - fr, -legH);
+  shape.lineTo(-outerR + fr, -legH);
+  shape.quadraticCurveTo(-outerR, -legH, -outerR, -legH + fr);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: true,
-    bevelThickness: 0.03,
-    bevelSize: 0.025,
-    bevelSegments: 3,
-    curveSegments: 36,
+    bevelThickness: 0.036,
+    bevelSize: 0.03,
+    bevelSegments: 6,
+    curveSegments: 80,
   });
   geo.center();
-  return geo;
+  return applyArchitecturalUVs(geo, 0.56);
 }
 
 /**
@@ -402,19 +661,38 @@ export class WambraStage3D {
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+    // Calibrated PMREM architectural studio environment reflections (preserves exact brand hues)
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+    const roomEnv = new RoomEnvironment();
+    this.envRT = pmrem.fromScene(roomEnv, 0.045);
+    roomEnv.dispose();
+    pmrem.dispose();
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.32;
+
     // Warm architectural studio lighting
-    this.hemiLight = new THREE.HemisphereLight('#F7F1FF', '#4B3C72', 1.15);
+    this.hemiLight = new THREE.HemisphereLight('#F7F1FF', '#4B3C72', 1.04);
     this.scene.add(this.hemiLight);
 
     this.keyLight = new THREE.DirectionalLight('#FFF1D6', 1.9);
     this.keyLight.position.set(7, 11, 9);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(1024, 1024);
-    this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.camera.near = 1.0;
+    this.keyLight.shadow.camera.far = 32.0;
+    this.keyLight.shadow.camera.left = -10.5;
+    this.keyLight.shadow.camera.right = 10.5;
+    this.keyLight.shadow.camera.top = 8.5;
+    this.keyLight.shadow.camera.bottom = -8.5;
+    this.keyLight.shadow.bias = -0.0003;
+    this.keyLight.shadow.normalBias = 0.022;
+    this.keyLight.shadow.radius = 2.4;
+    this.keyLight.shadow.camera.updateProjectionMatrix();
     this.scene.add(this.keyLight);
 
     this.rimLight = new THREE.DirectionalLight('#C7C3ED', 1.05);
@@ -432,14 +710,19 @@ export class WambraStage3D {
   _buildWorld() {
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
+    this._disposables = [];
 
-    // 1. Procedural tactile WAMBRA materials
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 4);
+
+    // 1. High-definition procedural PBR WAMBRA materials
     const ochreTex = createMineralTextures({
       baseHex: '#ECC66C',
       speckleA: '#AF7739',
       speckleB: '#FAE5A2',
       pores: 260,
       grainCount: 3800,
+      normalStrength: 1.85,
+      anisotropy: maxAniso,
     });
     const concreteTex = createMineralTextures({
       baseHex: '#8E84A2',
@@ -447,6 +730,8 @@ export class WambraStage3D {
       speckleB: '#BCB4CF',
       pores: 560,
       grainCount: 4400,
+      normalStrength: 2.65,
+      anisotropy: maxAniso,
     });
     const purpleTex = createMineralTextures({
       baseHex: '#6B5F95',
@@ -454,39 +739,49 @@ export class WambraStage3D {
       speckleB: '#9B92C4',
       pores: 220,
       grainCount: 2800,
+      normalStrength: 1.65,
+      anisotropy: maxAniso,
     });
 
     this.ochreMat = new THREE.MeshStandardMaterial({
       map: ochreTex.map,
-      bumpMap: ochreTex.bumpMap,
-      bumpScale: 0.032,
-      roughness: 0.72,
+      normalMap: ochreTex.normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: ochreTex.roughnessMap,
+      roughness: 0.76,
       metalness: 0.06,
+      envMapIntensity: 0.58,
     });
 
     this.ochreDeepMat = new THREE.MeshStandardMaterial({
       map: ochreTex.map,
-      bumpMap: ochreTex.bumpMap,
-      bumpScale: 0.035,
+      normalMap: ochreTex.normalMap,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughnessMap: ochreTex.roughnessMap,
       color: new THREE.Color('#E3B758'),
-      roughness: 0.68,
+      roughness: 0.72,
       metalness: 0.08,
+      envMapIntensity: 0.62,
     });
 
     this.concreteMat = new THREE.MeshStandardMaterial({
       map: concreteTex.map,
-      bumpMap: concreteTex.bumpMap,
-      bumpScale: 0.055,
-      roughness: 0.9,
+      normalMap: concreteTex.normalMap,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughnessMap: concreteTex.roughnessMap,
+      roughness: 0.95,
       metalness: 0.03,
+      envMapIntensity: 0.75,
     });
 
     this.purpleArchMat = new THREE.MeshStandardMaterial({
       map: purpleTex.map,
-      bumpMap: purpleTex.bumpMap,
-      bumpScale: 0.028,
-      roughness: 0.78,
+      normalMap: purpleTex.normalMap,
+      normalScale: new THREE.Vector2(0.5, 0.5),
+      roughnessMap: purpleTex.roughnessMap,
+      roughness: 0.82,
       metalness: 0.07,
+      envMapIntensity: 0.78,
     });
 
     // 2. Signature WAMBRA Concrete "D" Monolith (flat left, semicircular arch right)
@@ -497,12 +792,16 @@ export class WambraStage3D {
     this.dMonolith.position.set(-4.2, -0.3, -3.5);
     this.worldGroup.add(this.dMonolith);
 
-    // Subtle glowing ochre rim ring orbiting the concrete D-monolith
-    const ringGeo = new THREE.TorusGeometry(3.45, 0.022, 12, 84);
-    const ringMat = new THREE.MeshBasicMaterial({
+    // Sculpted satin brass-ochre rim ring orbiting the concrete D-monolith
+    const ringGeo = new THREE.TorusGeometry(3.45, 0.024, 24, 160);
+    const ringMat = new THREE.MeshStandardMaterial({
       color: '#F2CF76',
+      emissive: '#E5B84B',
+      emissiveIntensity: 0.28,
+      roughness: 0.34,
+      metalness: 0.62,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.58,
     });
     this.dRing = new THREE.Mesh(ringGeo, ringMat);
     this.dRing.position.copy(this.dMonolith.position);
@@ -514,6 +813,7 @@ export class WambraStage3D {
     this.vaultArchA.position.set(4.5, 2.2, -3.4);
     this.vaultArchA.rotation.set(0.38, -0.62, -0.18);
     this.vaultArchA.castShadow = true;
+    this.vaultArchA.receiveShadow = true;
     this.worldGroup.add(this.vaultArchA);
 
     this.vaultArchB = new THREE.Mesh(archGeo, this.purpleArchMat);
@@ -521,18 +821,19 @@ export class WambraStage3D {
     this.vaultArchB.position.set(-4.6, -2.5, -2.8);
     this.vaultArchB.rotation.set(-0.25, 0.55, 0.28);
     this.vaultArchB.castShadow = true;
+    this.vaultArchB.receiveShadow = true;
     this.worldGroup.add(this.vaultArchB);
 
-    // 4. 36 Interactive Modular Ochre L-Blocks & Isometric Cubes
+    // 4. 36 Interactive Modular Ochre L-Blocks & Chamfered Isometric Cubes (shared geometries)
     this.blockCount = 36;
     this.formations = buildFormations(this.blockCount);
 
     const lGeo = createWambraLBlockGeometry(0.88, 0.84);
-    const cubeGeo = new THREE.BoxGeometry(0.76, 0.76, 0.76);
+    const cubeGeo = new RoundedBoxGeometry(0.77, 0.77, 0.77, 5, 0.052);
 
     this.blocks = [];
     for (let i = 0; i < this.blockCount; i++) {
-      const isLBlock = i % 3 !== 2; // 2/3 signature notched L-blocks, 1/3 modular cubes
+      const isLBlock = i % 3 !== 2; // 2/3 signature notched L-blocks, 1/3 chamfered cubes
       const mesh = new THREE.Mesh(
         isLBlock ? lGeo : cubeGeo,
         i % 2 === 0 ? this.ochreMat : this.ochreDeepMat
@@ -560,7 +861,7 @@ export class WambraStage3D {
       });
     }
 
-    // 5. Floating Architectural Blueprint Dust Motes
+    // 5. Floating Architectural Bokeh Dust Motes
     const moteCount = 90;
     const motePos = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
@@ -570,15 +871,44 @@ export class WambraStage3D {
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteSprite = createMoteSpriteTexture();
     const moteMat = new THREE.PointsMaterial({
       color: '#F5DB8C',
-      size: 0.065,
+      map: moteSprite,
+      size: 0.115,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.58,
+      alphaTest: 0.01,
+      depthWrite: false,
       sizeAttenuation: true,
     });
     this.motes = new THREE.Points(moteGeo, moteMat);
     this.worldGroup.add(this.motes);
+
+    this._disposables.push(
+      ochreTex.map,
+      ochreTex.normalMap,
+      ochreTex.roughnessMap,
+      concreteTex.map,
+      concreteTex.normalMap,
+      concreteTex.roughnessMap,
+      purpleTex.map,
+      purpleTex.normalMap,
+      purpleTex.roughnessMap,
+      moteSprite,
+      this.ochreMat,
+      this.ochreDeepMat,
+      this.concreteMat,
+      this.purpleArchMat,
+      ringMat,
+      moteMat,
+      dGeo,
+      ringGeo,
+      archGeo,
+      lGeo,
+      cubeGeo,
+      moteGeo
+    );
   }
 
   _bindEvents() {
@@ -731,12 +1061,17 @@ export class WambraStage3D {
 
     this.keyLight.intensity = THREE.MathUtils.lerp(
       this.keyLight.intensity,
-      isNight ? 1.55 : 1.95,
+      isNight ? 1.52 : 1.92,
       0.06
     );
     this.hemiLight.intensity = THREE.MathUtils.lerp(
       this.hemiLight.intensity,
-      isNight ? 0.72 : 1.18,
+      isNight ? 0.64 : 1.04,
+      0.06
+    );
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(
+      this.scene.environmentIntensity,
+      isNight ? 0.22 : 0.32,
       0.06
     );
 
@@ -947,6 +1282,13 @@ export class WambraStage3D {
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerleave', this._onPointerLeave);
     window.removeEventListener('pointerdown', this._onClick);
+    if (this._disposables) {
+      for (const item of this._disposables) {
+        item?.dispose?.();
+      }
+      this._disposables = [];
+    }
+    this.envRT?.dispose?.();
     this.renderer.dispose();
   }
 }
