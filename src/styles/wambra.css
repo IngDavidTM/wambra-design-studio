@@ -2030,6 +2030,109 @@ body[data-motion='paused'] .scroll-cue-line {
   color: var(--purple-deep);
 }
 
+/* AEO / GEO Architectural FAQ Accordion */
+.contact-faq-panel {
+  margin-top: 1.5rem;
+  padding: clamp(1.6rem, 3.6vw, 2.6rem);
+}
+
+.faq-header {
+  margin-bottom: 1.35rem;
+}
+
+.faq-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-primary);
+  margin: 0.35rem 0 0;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.faq-item {
+  background: rgba(57, 42, 86, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 8px 28px 8px 8px;
+  padding: 0.95rem 1.15rem;
+  transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.faq-item:hover,
+.faq-item[open] {
+  border-color: rgba(236, 198, 108, 0.65);
+  background: rgba(45, 32, 71, 0.86);
+  box-shadow: 4px 4px 0 rgba(41, 31, 66, 0.5);
+}
+
+.faq-question {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--ink-primary);
+}
+
+.faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.faq-num {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.22rem 0.48rem;
+  border-radius: 3px 999px 999px 3px;
+  background: var(--ochre-main);
+  color: var(--purple-deep);
+}
+
+.faq-q-text {
+  flex: 1;
+}
+
+.faq-chevron {
+  flex-shrink: 0;
+  color: var(--ochre-light);
+  transition: transform 0.25s var(--ease-arch);
+}
+
+.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-answer {
+  margin: 0.85rem 0 0.15rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 300;
+  line-height: 1.62;
+  color: rgba(246, 243, 255, 0.92);
+}
+
+@media (max-width: 860px) {
+  .faq-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .wambra-footer {
   display: flex;
   align-items: center;

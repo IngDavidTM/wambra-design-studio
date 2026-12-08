@@ -61,7 +61,39 @@
       "behancePortfolioUrl": "https://www.behance.net/gallery/226810663/Portfolio-WAMBRA-Design-Studio",
       "behanceProfileUrl": "https://www.behance.net/wambradesign",
       "linktreeUrl": "https://linktr.ee/wambradesign"
-    }
+    },
+    "faqs": [
+      {
+        "id": "servicios-wambra",
+        "question": "¿Qué servicios ofrece WAMBRA Design Studio en Quito, Ecuador?",
+        "answer": "WAMBRA Design Studio ofrece cuatro servicios especializados: arquitectura interior y diseño residencial (cocinas, dormitorios y reformas integrales), arquitectura comercial y cultural (cafeterías, oficinas y locales), branding arquitectónico e identidad visual, y visualización 3D fotorrealista con maquetas y planos constructivos."
+      },
+      {
+        "id": "fundadores-wambra",
+        "question": "¿Quiénes son los arquitectos fundadores de WAMBRA Design Studio?",
+        "answer": "WAMBRA Design Studio fue fundado en Quito, Ecuador, por dos arquitectos quiteños: Josue Villavicencio (Arquitecto enfocado en espacialidad, volumetría y dirección arquitectónica) y Carol Cajas (Arquitecta y Diseñadora de Interiores especializada en interiorismo sensorial, materialidad y atmósfera)."
+      },
+      {
+        "id": "alcance-geografico",
+        "question": "¿WAMBRA Design Studio trabaja solo en Quito o también en otras ciudades y países?",
+        "answer": "Aunque la sede del estudio está en Quito, Ecuador, WAMBRA Design Studio desarrolla proyectos en todo el país y también a nivel internacional —como la remodelación de la Cafetería y Casa Cultural en Buñol, España— mediante levantamiento digital, modelado BIM/3D y dirección coordinada."
+      },
+      {
+        "id": "proceso-interiorismo",
+        "question": "¿Qué incluye un proyecto de arquitectura interior o remodelación con WAMBRA?",
+        "answer": "Cada proyecto abarca concepto espacial y moodboard material, planos arquitectónicos y de detalle constructivo, selección de acabados (madera natural, piedra vista, mosaicos e iluminación cálida), diseño de mobiliario a medida, renders 3D fotorrealistas y acompañamiento técnico para ejecutar fielmente la obra."
+      },
+      {
+        "id": "branding-y-locales",
+        "question": "¿También diseñan branding e identidad visual para negocios y marcas?",
+        "answer": "Sí. Además de diseñar locales comerciales y oficinas corporativas, WAMBRA Design Studio crea sistemas de identidad visual, logotipos, manuales de marca, señalética y experiencia espacial para que la marca y el espacio hablen el mismo lenguaje, como en el proyecto de Diseño de Marca RV."
+      },
+      {
+        "id": "contacto-cotizacion",
+        "question": "¿Cómo solicitar una cotización o reunión con WAMBRA Design Studio?",
+        "answer": "Puedes escribir directamente por WhatsApp al (+593) 95 862 5515, enviar un correo a wambradesignstudio@gmail.com o contactar vía Instagram en @wambradesign indicando el tipo de proyecto (hogar, comercial o branding), la ciudad y una breve descripción de tu espacio."
+      }
+    ]
   },
   "categories": [
     {

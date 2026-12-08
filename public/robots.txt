@@ -1,5 +1,44 @@
-# WAMBRA Design Studio — Robots & Crawling Directives (RFC 9309)
+# WAMBRA Design Studio — SEO, AEO & GEO Crawling Directives (RFC 9309)
+# AI Context (llms.txt): https://ingdavidtm.github.io/wambra-design-studio/llms.txt
+# AI Full Dossier: https://ingdavidtm.github.io/wambra-design-studio/llms-full.txt
+
 User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+# Explicit permission for Generative & Answer Engines (GEO / AEO)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+User-agent: Applebot-Extended
 Allow: /
 Disallow: /admin
 Disallow: /admin/

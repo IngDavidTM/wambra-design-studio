@@ -79,6 +79,9 @@ export function mergeWithDefaults(candidate) {
       founders: Array.isArray(candidate.studio?.founders)
         ? candidate.studio.founders
         : DEFAULT_CONTENT.studio.founders,
+      faqs: Array.isArray(candidate.studio?.faqs)
+        ? candidate.studio.faqs
+        : DEFAULT_CONTENT.studio.faqs,
     },
     categories: Array.isArray(candidate.categories)
       ? candidate.categories

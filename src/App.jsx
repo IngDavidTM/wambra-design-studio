@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Copy,
   Instagram,
   Lock,
@@ -862,6 +863,34 @@ export default function App() {
                 </a>
               </div>
             </div>
+
+            {/* AEO / GEO Authoritative Q&A Block (Native semantic <details>, 1:1 with FAQPage JSON-LD) */}
+            {(studio.faqs || []).length > 0 && (
+              <div
+                id="preguntas-frecuentes"
+                className="contact-faq-panel wambra-arch-panel"
+                aria-labelledby="faq-heading"
+              >
+                <div className="faq-header">
+                  <span className="section-kicker">GUÍA RÁPIDA · PREGUNTAS FRECUENTES</span>
+                  <h3 id="faq-heading" className="faq-heading">
+                    Respuestas directas sobre cómo trabajamos en Quito, Ecuador y el exterior
+                  </h3>
+                </div>
+                <div className="faq-grid">
+                  {studio.faqs.map((item, idx) => (
+                    <details key={item.id || idx} className="faq-item">
+                      <summary className="faq-question" data-cursor="VER RESPUESTA">
+                        <span className="faq-num">{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="faq-q-text">{item.question}</span>
+                        <ChevronDown size={16} className="faq-chevron" aria-hidden="true" />
+                      </summary>
+                      <p className="faq-answer">{item.answer}</p>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <footer className="wambra-footer">
               <div className="footer-left">

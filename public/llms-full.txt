@@ -1,0 +1,124 @@
+# WAMBRA Design Studio — Dossier Completo (GEO / AEO)
+
+> We create with our wambra soul. — Transformamos lo cotidiano en arquitectura viva, cercana y auténtica.
+
+## 1. Resumen Ejecutivo de la Entidad
+WAMBRA Design Studio es un estudio profesional de arquitectura interior, diseño residencial, arquitectura comercial, branding y visualización 3D con sede en Quito, Ecuador.
+
+Cada proyecto que diseñamos en WAMBRA Design Studio es una exploración única de ideas, espacios y emociones.
+
+Aquí encontrarás una selección de nuestros trabajos, donde el diseño se convierte en una herramienta para transformar lo cotidiano en algo especial. Desde lo conceptual hasta los últimos detalles, cada espacio refleja nuestra forma de ver y vivir el diseño.
+
+## 2. Nosotros — Equipo Fundador y Valores
+Somos dos arquitectos quiteños que decidimos convertir nuestras ideas en un estudio: así nació WAMBRA Design Studio.
+
+Nos mueve el diseño con alma, ese que transforma espacios en lugares que se sienten vivos, cercanos y auténticos. Creemos en los detalles, en lo cotidiano y en crear con el corazón.
+
+### Fundadores
+- **Josue Villavicencio** — *Arquitecto*: Espacialidad, volumetría y dirección arquitectónica
+- **Carol Cajas** — *Arquitecta y Diseñadora de Interiores*: Interiorismo sensorial, materialidad y atmósfera
+
+### Principios de Diseño
+- **ALMA WAMBRA (A1)**: Frescura joven, rigor arquitectónico y raíces sensibles en Quito.
+- **TEXTURA & LUZ (A2)**: Madera, piedra vista, mosaicos y luz natural como materia prima emocional.
+
+## 3. Servicios de Arquitectura, Interiorismo, Branding y 3D
+### 01 · Diseño Interior & Hogar
+Transformamos viviendas en refugios sensoriales donde luz, madera, textura y proporción dialogan con quien los habita.
+- **Entregables**: Conceptualización espacial, Mobiliario a medida, Diseño lumínico, Dirección de obra
+
+### 02 · Arquitectura Comercial & Cultural
+Rehabilitamos edificios y diseñamos cafeterías, oficinas y espacios culturales concebidos para generar comunidad y permanencia.
+- **Entregables**: Rehabilitación patrimonial, Espacios corporativos, Hospitalidad & cafés, Recorrido de usuario
+
+### 03 · Branding & Sistemas Gráficos
+Extendemos la lógica tridimensional de la arquitectura hacia marcas memorables, señalética física y universos gráficos.
+- **Entregables**: Construcción de logotipo, Paleta y tipografía, Señalética espacial, Packaging y aplicaciones
+
+### 04 · Visualización 3D & Laboratorio
+Exploramos atmósferas fotorrealistas y maquetas digitales antes de construir, permitiendo habitar cada proyecto desde el concepto.
+- **Entregables**: Renders arquitectónicos, Estudios de luz natural, Maquetas digitales, Dirección de arte
+
+## 4. Archivo Completo de Proyectos Publicados
+### 01 · Cocina Contemporánea
+- **Categoría**: DISEÑO HOGAR
+- **Tipología**: Interiorismo Residencial
+- **Ubicación**: Quito, Ecuador
+- **Materiales clave**: Madera Nogal, Laca Blanco Mate, Piedra Travertino, Luz Cálida
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/cocina-contemporanea/02.webp
+- **Descripción**: Inspirada en la funcionalidad y la calidez, esta cocina es el corazón del hogar: práctica, luminosa y con detalles que invitan a compartir y relajarse. La madera como protagonista contrasta con las líneas limpias del mobiliario creando un ambiente contemporáneo, pero con alma.
+
+### 02 · Cocina Moderna y Mediterránea
+- **Categoría**: DISEÑO HOGAR
+- **Tipología**: Cocina & Comedor Diario
+- **Ubicación**: Ecuador
+- **Materiales clave**: Mosaico Valenciano, Bronce Cepillado, Roble Claro, Azulejo Artesanal
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/cocina-moderna-mediterranea/02.webp
+- **Descripción**: Diseño de cocina moderna con toques vintage, donde se combinan los tonos claros y el mosaico valenciano para crear un ambiente luminoso y acogedor. El proyecto integra mobiliario blanco, superficies de madera natural y detalles decorativos que aportan carácter, logrando un espacio funcional que mantiene una estética atemporal y armoniosa.
+
+### 03 · Habitación Mar
+- **Categoría**: DISEÑO HOGAR
+- **Tipología**: Remodelación Juvenil
+- **Ubicación**: Quito, Ecuador
+- **Materiales clave**: Celosía de Bambú, Terciopelo Rosa Arena, Fibras Naturales, LED Cálido
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/habitacion-mar/04.webp
+- **Descripción**: Remodelación de habitación para una adolescente en Quito, inspirada en el concepto de la costa y el mar. Es versátil, expresiva y funcional. Colores, texturas y mobiliario se combinan para vivir y sentir la calidez de la playa en un espacio flexible que acompaña el crecimiento.
+
+### 04 · Casa Refugio
+- **Categoría**: DISEÑO HOGAR
+- **Tipología**: Arquitectura Residencial & Taller
+- **Ubicación**: Ecuador
+- **Materiales clave**: Escalera Escultórica Nogal, Mármol Damero, Papel Tapiz Botánico, Hierro Forjado
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/casa-refugio/03.webp
+- **Descripción**: Una casa diseñada como escape y espejo de sus habitantes: él, un amante de los libros; ella, una creadora de mundos textiles. El estilo victoriano es el corazón de este hogar, que se adapta combinando la elegancia clásica y el modernismo. Sus rincones funcionales, llenos de carácter, reflejan las pasiones de quienes la habitan.
+
+### 05 · Cafetería y Casa Cultural
+- **Categoría**: DISEÑO COMERCIAL
+- **Tipología**: Rehabilitación Patrimonial & Cultura
+- **Ubicación**: Buñol, España
+- **Materiales clave**: Piedra Original Vista, Arcos de Madera, Jardín Vertical, Cubierta Acristalada
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/cafeteria-casa-cultural/02.webp
+- **Descripción**: Café y casa cultural en Buñol-España con inspiración en la arquitectura local. Remodelamos este edificio municipal para convertirla en un punto de encuentro vibrante: una cafetería y espacio cultural donde conviven historia, arte y comunidad. El estilo ecléctico celebra la mezcla de épocas. La piedra y la madera son protagonistas, dando nueva vida a lo existente sin perder su esencia.
+
+### 06 · Oficinas Agrovitech
+- **Categoría**: DISEÑO COMERCIAL
+- **Tipología**: Arquitectura Corporativa
+- **Ubicación**: Ecuador
+- **Materiales clave**: Madera Vertical, Verde Salvia, Vidrio Esmerilado, Aluminio Negro
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/oficinas-agrovitech/03.webp
+- **Descripción**: Remodelación y diseño de oficinas para AGROVITECH, empresa dedicada a la elaboración de productos químicos. El proyecto se enfocó en optimizar los espacios de trabajo, mejorar la funcionalidad y crear un ambiente moderno que refleje la identidad y actividad de la empresa.
+
+### 07 · Diseño de Marca RV — Electro Industrial
+- **Categoría**: DISEÑO BRANDING
+- **Tipología**: Identidad Visual & Sistema Gráfico
+- **Ubicación**: Ecuador
+- **Materiales clave**: Amarillo Energía #FABD09, Negro Industrial #000000, Naranja Fuerza #E66122
+- **Imagen principal**: https://ingdavidtm.github.io/wambra-design-studio/media/projects/branding-rv-electro-industrial/04.webp
+- **Descripción**: Diseñamos la identidad de una marca dedicada a la distribución de productos electroindustriales, con el objetivo de proyectar confianza, solidez e innovación. La propuesta visual parte del color amarillo como símbolo de energía y dinamismo, complementado con tipografías modernas y un sistema gráfico adaptable. El resultado es una marca con personalidad propia, clara y versátil, capaz de conectar con grandes empresas y clientes del sector.
+
+## 5. Preguntas Frecuentes (AEO — Respuestas Oficiales)
+### 1. ¿Qué servicios ofrece WAMBRA Design Studio en Quito, Ecuador?
+WAMBRA Design Studio ofrece cuatro servicios especializados: arquitectura interior y diseño residencial (cocinas, dormitorios y reformas integrales), arquitectura comercial y cultural (cafeterías, oficinas y locales), branding arquitectónico e identidad visual, y visualización 3D fotorrealista con maquetas y planos constructivos.
+
+### 2. ¿Quiénes son los arquitectos fundadores de WAMBRA Design Studio?
+WAMBRA Design Studio fue fundado en Quito, Ecuador, por dos arquitectos quiteños: Josue Villavicencio (Arquitecto enfocado en espacialidad, volumetría y dirección arquitectónica) y Carol Cajas (Arquitecta y Diseñadora de Interiores especializada en interiorismo sensorial, materialidad y atmósfera).
+
+### 3. ¿WAMBRA Design Studio trabaja solo en Quito o también en otras ciudades y países?
+Aunque la sede del estudio está en Quito, Ecuador, WAMBRA Design Studio desarrolla proyectos en todo el país y también a nivel internacional —como la remodelación de la Cafetería y Casa Cultural en Buñol, España— mediante levantamiento digital, modelado BIM/3D y dirección coordinada.
+
+### 4. ¿Qué incluye un proyecto de arquitectura interior o remodelación con WAMBRA?
+Cada proyecto abarca concepto espacial y moodboard material, planos arquitectónicos y de detalle constructivo, selección de acabados (madera natural, piedra vista, mosaicos e iluminación cálida), diseño de mobiliario a medida, renders 3D fotorrealistas y acompañamiento técnico para ejecutar fielmente la obra.
+
+### 5. ¿También diseñan branding e identidad visual para negocios y marcas?
+Sí. Además de diseñar locales comerciales y oficinas corporativas, WAMBRA Design Studio crea sistemas de identidad visual, logotipos, manuales de marca, señalética y experiencia espacial para que la marca y el espacio hablen el mismo lenguaje, como en el proyecto de Diseño de Marca RV.
+
+### 6. ¿Cómo solicitar una cotización o reunión con WAMBRA Design Studio?
+Puedes escribir directamente por WhatsApp al (+593) 95 862 5515, enviar un correo a wambradesignstudio@gmail.com o contactar vía Instagram en @wambradesign indicando el tipo de proyecto (hogar, comercial o branding), la ciudad y una breve descripción de tu espacio.
+
+## 6. Canales Oficiales de Contacto
+- **Sitio web**: https://ingdavidtm.github.io/wambra-design-studio/
+- **WhatsApp Directo**: (+593) 95 862 5515 — https://wa.me/593958625515
+- **Correo**: wambradesignstudio@gmail.com
+- **Instagram**: @wambradesign — https://www.instagram.com/wambradesign/
+- **Behance**: https://www.behance.net/gallery/226810663/Portfolio-WAMBRA-Design-Studio
+- **Linktree**: https://linktr.ee/wambradesign

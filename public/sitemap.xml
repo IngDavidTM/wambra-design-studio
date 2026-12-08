@@ -63,4 +63,16 @@
       <image:geo_location>Ecuador</image:geo_location>
     </image:image>
   </url>
+  <url>
+    <loc>https://ingdavidtm.github.io/wambra-design-studio/llms.txt</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://ingdavidtm.github.io/wambra-design-studio/llms-full.txt</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
 </urlset>

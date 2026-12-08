@@ -47,11 +47,12 @@ function resolveSiteConfig() {
 
   let cnameDomain = '';
   if (fs.existsSync(cnamePath)) {
-    cnameDomain = fs
-      .readFileSync(cnamePath, 'utf8')
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l && !l.startsWith('#')) || '';
+    cnameDomain =
+      fs
+        .readFileSync(cnamePath, 'utf8')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find((l) => l && !l.startsWith('#')) || '';
   }
 
   const envUrl = normalizeUrl(process.env.SITE_URL);
@@ -78,11 +79,17 @@ function toAbsoluteAssetUrl(siteUrl, assetPath) {
   return `${siteUrl}/${clean}`;
 }
 
+/**
+ * Builds an enriched SEO + AEO + GEO JSON-LD @graph Knowledge Graph
+ * synchronized 1:1 with live content.json (zero fabricated claims).
+ */
 function buildStructuredData(content, siteUrl) {
   const studio = content.studio || {};
   const contact = studio.contact || {};
   const visibleProjects = (content.projects || []).filter((p) => p.published !== false);
   const disciplines = content.labDisciplines || [];
+  const faqs = studio.faqs || [];
+  const lastmod = (content.updatedAt || new Date().toISOString()).slice(0, 10);
 
   const ogImageUrl = `${siteUrl}/media/brand/wambra-og-cover.jpg`;
   const logoUrl = `${siteUrl}/media/brand/wambra-icon-512.png`;
@@ -98,6 +105,7 @@ function buildStructuredData(content, siteUrl) {
     name: f.name,
     jobTitle: f.role,
     description: f.focus,
+    worksFor: { '@id': `${siteUrl}/#organization` },
   }));
 
   const projectItems = visibleProjects.map((proj, idx) => {
@@ -114,6 +122,9 @@ function buildStructuredData(content, siteUrl) {
         keywords: [proj.typology, proj.categoryLabel, ...(proj.materials || [])]
           .filter(Boolean)
           .join(', '),
+        ...(Array.isArray(proj.materials) && proj.materials.length
+          ? { material: proj.materials.join(', ') }
+          : {}),
         contentLocation: {
           '@type': 'Place',
           name: proj.location || studio.location || 'Quito, Ecuador',
@@ -130,107 +141,177 @@ function buildStructuredData(content, siteUrl) {
       '@type': 'Service',
       name: d.title,
       description: d.summary,
-      areaServed: {
-        '@type': 'Country',
-        name: 'Ecuador',
-      },
+      serviceType: (d.deliverables || []).join(', '),
+      provider: { '@id': `${siteUrl}/#organization` },
+      areaServed: [
+        { '@type': 'City', name: 'Quito' },
+        { '@type': 'Country', name: 'Ecuador' },
+        { '@type': 'Country', name: 'España' },
+      ],
     },
   }));
 
+  const graph = [
+    {
+      '@type': ['Organization', 'LocalBusiness', 'ProfessionalService'],
+      '@id': `${siteUrl}/#organization`,
+      name: studio.name || 'WAMBRA Design Studio',
+      alternateName: [studio.shortName || 'WAMBRA', 'Wambra Estudio de Diseño', 'Wambra Arquitectura Quito'],
+      slogan: studio.taglineEn || 'We create with our wambra soul.',
+      disambiguatingDescription:
+        'WAMBRA Design Studio es un estudio profesional de arquitectura interior, diseño residencial, arquitectura comercial, branding y visualización 3D fundado en Quito, Ecuador por los arquitectos Josue Villavicencio y Carol Cajas.',
+      description:
+        studio.introLead ||
+        'Estudio de arquitectura interior, diseño residencial, espacios comerciales, branding y visualización 3D en Quito, Ecuador.',
+      url: `${siteUrl}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: logoUrl,
+        width: 512,
+        height: 512,
+      },
+      image: ogImageUrl,
+      telephone: contact.phone || '+593 95 862 5515',
+      email: contact.email || 'wambradesignstudio@gmail.com',
+      priceRange: '$$',
+      knowsLanguage: ['es-EC', 'es', 'en'],
+      contactPoint: [
+        {
+          '@type': 'ContactPoint',
+          telephone: '+593-95-862-5515',
+          email: contact.email || 'wambradesignstudio@gmail.com',
+          contactType: 'customer service',
+          areaServed: ['EC', 'ES'],
+          availableLanguage: ['Spanish', 'English'],
+        },
+      ],
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Quito',
+        addressRegion: 'Pichincha',
+        addressCountry: 'EC',
+      },
+      geo: {
+        '@type': 'GeoCoordinates',
+        latitude: -0.180653,
+        longitude: -78.467838,
+      },
+      areaServed: [
+        { '@type': 'City', name: 'Quito' },
+        { '@type': 'Country', name: 'Ecuador' },
+        { '@type': 'Country', name: 'España' },
+      ],
+      founder: founders,
+      sameAs,
+      knowsAbout: [
+        'Arquitectura Interior',
+        'Diseño Residencial',
+        'Diseño de Cocinas Contemporáneas y Mediterráneas',
+        'Arquitectura Comercial y Cafeterías',
+        'Remodelación de Oficinas Corporativas',
+        'Diseño de Interiores en Quito, Ecuador',
+        'Branding Arquitectónico e Identidad Visual',
+        'Visualización 3D Arquitectónica y Maquetas Digitales',
+      ],
+      ...(serviceOffers.length
+        ? {
+            hasOfferCatalog: {
+              '@type': 'OfferCatalog',
+              name: 'Servicios de Arquitectura, Interiorismo y Branding — WAMBRA Design Studio',
+              itemListElement: serviceOffers,
+            },
+          }
+        : {}),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      url: `${siteUrl}/`,
+      name: studio.name || 'WAMBRA Design Studio',
+      description:
+        'Portafolio arquitectónico interactivo 3D de WAMBRA Design Studio en Quito, Ecuador.',
+      inLanguage: 'es-EC',
+      publisher: { '@id': `${siteUrl}/#organization` },
+    },
+    {
+      '@type': 'CollectionPage',
+      '@id': `${siteUrl}/#webpage`,
+      url: `${siteUrl}/`,
+      name: 'WAMBRA Design Studio | Arquitectura Interior, Diseño Comercial y Branding en Quito, Ecuador',
+      description:
+        'Estudio de arquitectura interior, diseño residencial, espacios comerciales, branding y visualización 3D en Quito, Ecuador.',
+      inLanguage: 'es-EC',
+      dateModified: lastmod,
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      about: { '@id': `${siteUrl}/#organization` },
+      breadcrumb: { '@id': `${siteUrl}/#breadcrumb` },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: ogImageUrl,
+        width: 1200,
+        height: 630,
+      },
+      speakable: {
+        '@type': 'SpeakableSpecification',
+        cssSelector: ['.manifesto-lead', '.studio-lead', '.faq-answer'],
+      },
+      mainEntity: { '@id': `${siteUrl}/#portfolio` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${siteUrl}/#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'WAMBRA Design Studio',
+          item: `${siteUrl}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Portafolio de Proyectos',
+          item: `${siteUrl}/#proyectos`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'Preguntas Frecuentes y Contacto',
+          item: `${siteUrl}/#contacto`,
+        },
+      ],
+    },
+    {
+      '@type': 'ItemList',
+      '@id': `${siteUrl}/#portfolio`,
+      name: 'Portafolio de Proyectos — WAMBRA Design Studio',
+      numberOfItems: projectItems.length,
+      itemListElement: projectItems,
+    },
+  ];
+
+  // AEO FAQPage Schema (1:1 synced with visible <details> accordion on page)
+  if (faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${siteUrl}/#faq`,
+      url: `${siteUrl}/#preguntas-frecuentes`,
+      inLanguage: 'es-EC',
+      isPartOf: { '@id': `${siteUrl}/#webpage` },
+      mainEntity: faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: f.answer,
+        },
+      })),
+    });
+  }
+
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': ['Organization', 'LocalBusiness', 'ProfessionalService'],
-        '@id': `${siteUrl}/#organization`,
-        name: studio.name || 'WAMBRA Design Studio',
-        alternateName: studio.shortName || 'WAMBRA',
-        slogan: studio.taglineEn || 'We create with our wambra soul.',
-        description:
-          studio.introLead ||
-          'Estudio de arquitectura interior, diseño residencial, espacios comerciales, branding y visualización 3D en Quito, Ecuador.',
-        url: `${siteUrl}/`,
-        logo: {
-          '@type': 'ImageObject',
-          url: logoUrl,
-          width: 512,
-          height: 512,
-        },
-        image: ogImageUrl,
-        telephone: contact.phone || '+593 95 862 5515',
-        email: contact.email || 'wambradesignstudio@gmail.com',
-        priceRange: '$$',
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: 'Quito',
-          addressRegion: 'Pichincha',
-          addressCountry: 'EC',
-        },
-        geo: {
-          '@type': 'GeoCoordinates',
-          latitude: -0.180653,
-          longitude: -78.467838,
-        },
-        areaServed: [
-          { '@type': 'City', name: 'Quito' },
-          { '@type': 'Country', name: 'Ecuador' },
-        ],
-        founder: founders,
-        sameAs,
-        knowsAbout: [
-          'Arquitectura Interior',
-          'Diseño Residencial',
-          'Arquitectura Comercial',
-          'Diseño de Interiores en Quito',
-          'Branding Arquitectónico',
-          'Visualización 3D Arquitectónica',
-        ],
-        ...(serviceOffers.length
-          ? {
-              hasOfferCatalog: {
-                '@type': 'OfferCatalog',
-                name: 'Servicios de Arquitectura, Interiorismo y Branding',
-                itemListElement: serviceOffers,
-              },
-            }
-          : {}),
-      },
-      {
-        '@type': 'WebSite',
-        '@id': `${siteUrl}/#website`,
-        url: `${siteUrl}/`,
-        name: studio.name || 'WAMBRA Design Studio',
-        description:
-          'Portafolio arquitectónico interactivo 3D de WAMBRA Design Studio en Quito, Ecuador.',
-        inLanguage: 'es-EC',
-        publisher: { '@id': `${siteUrl}/#organization` },
-      },
-      {
-        '@type': 'CollectionPage',
-        '@id': `${siteUrl}/#webpage`,
-        url: `${siteUrl}/`,
-        name: 'WAMBRA Design Studio | Arquitectura Interior, Diseño Comercial y Branding en Quito, Ecuador',
-        description:
-          'Estudio de arquitectura interior, diseño residencial, espacios comerciales, branding y visualización 3D en Quito, Ecuador.',
-        inLanguage: 'es-EC',
-        isPartOf: { '@id': `${siteUrl}/#website` },
-        about: { '@id': `${siteUrl}/#organization` },
-        primaryImageOfPage: {
-          '@type': 'ImageObject',
-          url: ogImageUrl,
-          width: 1200,
-          height: 630,
-        },
-        mainEntity: { '@id': `${siteUrl}/#portfolio` },
-      },
-      {
-        '@type': 'ItemList',
-        '@id': `${siteUrl}/#portfolio`,
-        name: 'Portafolio de Proyectos — WAMBRA Design Studio',
-        numberOfItems: projectItems.length,
-        itemListElement: projectItems,
-      },
-    ],
+    '@graph': graph,
   };
 }
 
@@ -249,6 +330,9 @@ function buildSeoHeadSnippet(content, siteUrl) {
     `    <link rel="alternate" hreflang="es-EC" href="${escapeHtmlAttr(`${siteUrl}/`)}" />`,
     `    <link rel="alternate" hreflang="es" href="${escapeHtmlAttr(`${siteUrl}/`)}" />`,
     `    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(`${siteUrl}/`)}" />`,
+    `    <!-- GEO / AI Answer Engine Discovery (llms.txt specification) -->`,
+    `    <link rel="alternate" type="text/plain" title="LLMs Context (GEO)" href="${escapeHtmlAttr(`${siteUrl}/llms.txt`)}" />`,
+    `    <link rel="alternate" type="text/plain" title="LLMs Full Dossier (GEO)" href="${escapeHtmlAttr(`${siteUrl}/llms-full.txt`)}" />`,
     `    <!-- Open Graph / WhatsApp / Facebook / LinkedIn -->`,
     `    <meta property="og:type" content="website" />`,
     `    <meta property="og:locale" content="es_EC" />`,
@@ -269,20 +353,186 @@ function buildSeoHeadSnippet(content, siteUrl) {
     `    <meta name="twitter:description" content="${escapeHtmlAttr(description)}" />`,
     `    <meta name="twitter:image" content="${escapeHtmlAttr(ogImage)}" />`,
     `    <meta name="twitter:image:alt" content="${escapeHtmlAttr(ogAlt)}" />`,
-    `    <!-- Structured Data (JSON-LD @graph) -->`,
+    `    <!-- Structured Data (SEO + AEO FAQPage + GEO Entity Knowledge Graph) -->`,
     `    <script type="application/ld+json">${jsonLd}</script>`,
   ].join('\n');
 }
 
+/**
+ * Generates RFC 9309 compliant robots.txt explicitly welcoming both search engines
+ * and AI Answer / Generative Engines while protecting the private /admin panel.
+ */
 function buildRobotsTxt(siteUrl) {
+  const aiBots = [
+    'OAI-SearchBot',
+    'ChatGPT-User',
+    'PerplexityBot',
+    'Claude-SearchBot',
+    'ClaudeBot',
+    'Google-Extended',
+    'Applebot-Extended',
+  ];
+
+  const aiBlocks = aiBots.flatMap((bot) => [
+    `User-agent: ${bot}`,
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin/',
+    '',
+  ]);
+
   return [
-    '# WAMBRA Design Studio — Robots & Crawling Directives (RFC 9309)',
+    '# WAMBRA Design Studio — SEO, AEO & GEO Crawling Directives (RFC 9309)',
+    `# AI Context (llms.txt): ${siteUrl}/llms.txt`,
+    `# AI Full Dossier: ${siteUrl}/llms-full.txt`,
+    '',
     'User-agent: *',
     'Allow: /',
     'Disallow: /admin',
     'Disallow: /admin/',
     '',
+    '# Explicit permission for Generative & Answer Engines (GEO / AEO)',
+    ...aiBlocks,
     `Sitemap: ${siteUrl}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Builds concise /llms.txt per the llms.txt GEO standard for AI citations.
+ */
+function buildLlmsTxt(content, siteUrl) {
+  const studio = content.studio || {};
+  const contact = studio.contact || {};
+  const visibleProjects = (content.projects || []).filter((p) => p.published !== false);
+  const disciplines = content.labDisciplines || [];
+
+  const serviceLines = disciplines.map(
+    (d) => `- **${d.title}**: ${d.summary} (${(d.deliverables || []).join(', ')})`
+  );
+
+  const projectLines = visibleProjects.map(
+    (p) =>
+      `- [${p.title}](${siteUrl}/#proyectos): ${p.categoryLabel} (${p.typology}) en ${p.location}. ${p.description}`
+  );
+
+  const founderNames = (studio.founders || [])
+    .map((f) => `${f.name} (${f.role})`)
+    .join(' y ');
+
+  return [
+    `# ${studio.name || 'WAMBRA Design Studio'}`,
+    '',
+    `> Estudio de arquitectura interior, diseño residencial, arquitectura comercial, branding y visualización 3D fundado en Quito, Ecuador por ${founderNames}. Lema: "${studio.taglineEn || 'We create with our wambra soul.'}"`,
+    '',
+    '## Identidad y Datos Verificados',
+    `- **Sitio oficial**: ${siteUrl}/`,
+    `- **Ubicación**: ${studio.location || 'Quito, Ecuador'} (${studio.coordinates || "0°10'50\"S · 78°28'06\"W"}, ${studio.altitude || '2,850 m s.n.m.'})`,
+    `- **Cobertura**: Quito, todo Ecuador y proyectos internacionales (incluyendo España).`,
+    `- **Fundadores**: ${founderNames}`,
+    `- **WhatsApp / Teléfono**: ${contact.phone || '(+593) 95 862 5515'} (${contact.whatsappUrl || 'https://wa.me/593958625515'})`,
+    `- **Correo electrónico**: ${contact.email || 'wambradesignstudio@gmail.com'}`,
+    `- **Instagram**: ${contact.instagramHandle || '@wambradesign'} (${contact.instagramUrl || 'https://www.instagram.com/wambradesign/'})`,
+    `- **Portafolio Behance**: ${contact.behancePortfolioUrl || 'https://www.behance.net/gallery/226810663/Portfolio-WAMBRA-Design-Studio'}`,
+    `- **Linktree**: ${contact.linktreeUrl || 'https://linktr.ee/wambradesign'}`,
+    '',
+    '## Especialidades y Servicios',
+    ...serviceLines,
+    '',
+    '## Portafolio de Obras Destacadas',
+    ...projectLines,
+    '',
+    '## Recursos Estructurados para Motores de Respuesta e IA',
+    `- [Dossier completo para LLMs (llms-full.txt)](${siteUrl}/llms-full.txt): Descripción detallada del estudio, obras, materiales y preguntas frecuentes (FAQ).`,
+    `- [Mapa del sitio XML (sitemap.xml)](${siteUrl}/sitemap.xml): Índice oficial de página e imágenes arquitectónicas.`,
+    `- [Preguntas frecuentes (FAQ)](${siteUrl}/#preguntas-frecuentes): Respuestas directas sobre servicios, proceso y cotizaciones.`,
+    '',
+  ].join('\n');
+}
+
+/**
+ * Builds comprehensive /llms-full.txt factual dossier for deep GEO retrieval & zero-hallucination citations.
+ */
+function buildLlmsFullTxt(content, siteUrl) {
+  const studio = content.studio || {};
+  const contact = studio.contact || {};
+  const visibleProjects = (content.projects || []).filter((p) => p.published !== false);
+  const disciplines = content.labDisciplines || [];
+  const faqs = studio.faqs || [];
+
+  const foundersBlock = (studio.founders || [])
+    .map((f) => `- **${f.name}** — *${f.role}*: ${f.focus}`)
+    .join('\n');
+
+  const valuesBlock = (studio.values || [])
+    .map((v) => `- **${v.title} (${v.code})**: ${v.description}`)
+    .join('\n');
+
+  const servicesBlock = disciplines
+    .map(
+      (d) =>
+        `### ${d.number} · ${d.title}\n${d.summary}\n- **Entregables**: ${(d.deliverables || []).join(', ')}`
+    )
+    .join('\n\n');
+
+  const projectsBlock = visibleProjects
+    .map((p) => {
+      const imgUrl = toAbsoluteAssetUrl(siteUrl, p.cover || p.images?.[0]?.src || '');
+      return [
+        `### ${p.index} · ${p.title}`,
+        `- **Categoría**: ${p.categoryLabel}`,
+        `- **Tipología**: ${p.typology}`,
+        `- **Ubicación**: ${p.location}`,
+        `- **Materiales clave**: ${(p.materials || []).join(', ')}`,
+        ...(imgUrl ? [`- **Imagen principal**: ${imgUrl}`] : []),
+        `- **Descripción**: ${p.description}`,
+      ].join('\n');
+    })
+    .join('\n\n');
+
+  const faqsBlock = faqs
+    .map((f, i) => `### ${i + 1}. ${f.question}\n${f.answer}`)
+    .join('\n\n');
+
+  return [
+    `# ${studio.name || 'WAMBRA Design Studio'} — Dossier Completo (GEO / AEO)`,
+    '',
+    `> ${studio.taglineEn || 'We create with our wambra soul.'} — ${studio.heroSubtitle || ''}`,
+    '',
+    '## 1. Resumen Ejecutivo de la Entidad',
+    `WAMBRA Design Studio es un estudio profesional de arquitectura interior, diseño residencial, arquitectura comercial, branding y visualización 3D con sede en ${studio.location || 'Quito, Ecuador'}.`,
+    '',
+    studio.introLead || '',
+    '',
+    studio.introduction || '',
+    '',
+    '## 2. Nosotros — Equipo Fundador y Valores',
+    studio.aboutLead || '',
+    '',
+    studio.about || '',
+    '',
+    '### Fundadores',
+    foundersBlock,
+    '',
+    '### Principios de Diseño',
+    valuesBlock,
+    '',
+    '## 3. Servicios de Arquitectura, Interiorismo, Branding y 3D',
+    servicesBlock,
+    '',
+    '## 4. Archivo Completo de Proyectos Publicados',
+    projectsBlock,
+    '',
+    '## 5. Preguntas Frecuentes (AEO — Respuestas Oficiales)',
+    faqsBlock,
+    '',
+    '## 6. Canales Oficiales de Contacto',
+    `- **Sitio web**: ${siteUrl}/`,
+    `- **WhatsApp Directo**: ${contact.phone || '(+593) 95 862 5515'} — ${contact.whatsappUrl || 'https://wa.me/593958625515'}`,
+    `- **Correo**: ${contact.email || 'wambradesignstudio@gmail.com'}`,
+    `- **Instagram**: ${contact.instagramHandle || '@wambradesign'} — ${contact.instagramUrl || 'https://www.instagram.com/wambradesign/'}`,
+    `- **Behance**: ${contact.behancePortfolioUrl || 'https://www.behance.net/gallery/226810663/Portfolio-WAMBRA-Design-Studio'}`,
+    `- **Linktree**: ${contact.linktreeUrl || 'https://linktr.ee/wambradesign'}`,
     '',
   ].join('\n');
 }
@@ -345,6 +595,18 @@ function buildSitemapXml(content, siteUrl) {
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
 ${imageBlocks}
+  </url>
+  <url>
+    <loc>${escapeXml(`${siteUrl}/llms.txt`)}</loc>
+    <lastmod>${escapeXml(lastmod)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${escapeXml(`${siteUrl}/llms-full.txt`)}</loc>
+    <lastmod>${escapeXml(lastmod)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>
 `;
@@ -467,7 +729,7 @@ async function run() {
   const { render } = await import(pathToFileURL(ssrEntryPath).href);
   const appHtml = render();
 
-  // 2. Inject SEO head tags + SSR HTML into dist/index.html
+  // 2. Inject SEO + AEO + GEO head tags and SSR HTML into dist/index.html
   const indexPath = path.join(DIST_DIR, 'index.html');
   let indexHtml = fs.readFileSync(indexPath, 'utf8');
 
@@ -486,20 +748,26 @@ async function run() {
 
   fs.writeFileSync(indexPath, indexHtml, 'utf8');
 
-  // 3. Write robots.txt, sitemap.xml, site.webmanifest, and 404.html into dist/ (and sync static copies in public/)
+  // 3. Write robots.txt, sitemap.xml, llms.txt, llms-full.txt, site.webmanifest, and 404.html
   const robotsTxt = buildRobotsTxt(siteUrl);
   const sitemapXml = buildSitemapXml(content, siteUrl);
+  const llmsTxt = buildLlmsTxt(content, siteUrl);
+  const llmsFullTxt = buildLlmsFullTxt(content, siteUrl);
   const manifestJson = buildWebManifest();
   const notFoundHtml = build404Html(siteUrl);
 
   fs.writeFileSync(path.join(DIST_DIR, 'robots.txt'), robotsTxt, 'utf8');
   fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+  fs.writeFileSync(path.join(DIST_DIR, 'llms.txt'), llmsTxt, 'utf8');
+  fs.writeFileSync(path.join(DIST_DIR, 'llms-full.txt'), llmsFullTxt, 'utf8');
   fs.writeFileSync(path.join(DIST_DIR, 'site.webmanifest'), manifestJson, 'utf8');
   fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundHtml, 'utf8');
 
   // Keep dev public/ folder aligned for local testing & git transparency
   fs.writeFileSync(path.join(PUBLIC_DIR, 'robots.txt'), robotsTxt, 'utf8');
   fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
+  fs.writeFileSync(path.join(PUBLIC_DIR, 'llms.txt'), llmsTxt, 'utf8');
+  fs.writeFileSync(path.join(PUBLIC_DIR, 'llms-full.txt'), llmsFullTxt, 'utf8');
   fs.writeFileSync(path.join(PUBLIC_DIR, 'site.webmanifest'), manifestJson, 'utf8');
 
   // Auto-emit dist/CNAME if customDomain was configured in site.config.json
@@ -514,15 +782,16 @@ async function run() {
   const h1Plain = h1Match ? h1Match[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() : '(none)';
   const h2Count = (appHtml.match(/<h2\b/gi) || []).length;
   const h3Count = (appHtml.match(/<h3\b/gi) || []).length;
+  const faqCount = (content.studio?.faqs || []).length;
 
-  console.log('✓ WAMBRA SSR + SEO Pre-render complete');
+  console.log('✓ WAMBRA SSR + SEO + AEO + GEO Pre-render complete');
   console.log(`  Site URL     : ${siteUrl}/`);
   console.log(`  SSR HTML     : ${(Buffer.byteLength(appHtml, 'utf8') / 1024).toFixed(1)} KB injected into dist/index.html`);
-  console.log(`  Headings     : H1="${h1Plain}" | H2=${h2Count} | H3=${h3Count}`);
-  console.log(`  Generated    : robots.txt, sitemap.xml, site.webmanifest, 404.html, JSON-LD @graph`);
+  console.log(`  Headings     : H1="${h1Plain}" | H2=${h2Count} | H3=${h3Count} | FAQs=${faqCount}`);
+  console.log(`  Generated    : robots.txt (AI bots), sitemap.xml, llms.txt, llms-full.txt, site.webmanifest, 404.html, JSON-LD @graph (Organization + Speakable + FAQPage + BreadcrumbList + ItemList)`);
 }
 
 run().catch((err) => {
-  console.error('SSR + SEO Pre-render failed:', err);
+  console.error('SSR + SEO/AEO/GEO Pre-render failed:', err);
   process.exit(1);
 });
