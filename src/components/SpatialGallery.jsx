@@ -287,7 +287,7 @@ export default function SpatialGallery({
                   <div className="card-media-frame">
                     <img
                       src={coverSrc}
-                      alt={project.title}
+                      alt={`${project.title} — ${project.categoryLabel || 'Proyecto arquitectónico'} en ${project.location || 'Quito, Ecuador'} por WAMBRA Design Studio`}
                       className="card-media-img"
                       loading="lazy"
                       decoding="async"

@@ -74,29 +74,34 @@ export function WambraCircleGlyph({ className = '', size = '0.82em' }) {
 export function WambraWord({ text, oStyle = 'cube', dArch = false, className = '' }) {
   const chars = Array.from(text);
   return (
-    <span className={`wambra-word ${className}`} aria-label={text}>
-      {chars.map((ch, i) => {
-        const upper = ch.toUpperCase();
-        if (upper === 'O' || upper === 'Ó') {
+    <span className={`wambra-word ${className}`}>
+      <span className="sr-only">{text}</span>
+      <span className="wambra-word-visual" aria-hidden="true">
+        {chars.map((ch, i) => {
+          const upper = ch.toUpperCase();
+          if (upper === 'O' || upper === 'Ó') {
+            return (
+              <span key={i} className="wambra-word-glyph">
+                {oStyle === 'circle' ? <WambraCircleGlyph /> : <WambraLBlockGlyph />}
+              </span>
+            );
+          }
+          if (dArch && upper === 'D') {
+            return (
+              <span key={i} className="wambra-word-glyph">
+                <WambraDArchGlyph />
+              </span>
+            );
+          }
           return (
-            <span key={i} className="wambra-word-glyph" aria-hidden="true">
-              {oStyle === 'circle' ? <WambraCircleGlyph /> : <WambraLBlockGlyph />}
-            </span>
+            <span
+              key={i}
+              className="wambra-word-char"
+              data-char={ch === ' ' ? '\u00A0' : ch}
+            />
           );
-        }
-        if (dArch && upper === 'D') {
-          return (
-            <span key={i} className="wambra-word-glyph" aria-hidden="true">
-              <WambraDArchGlyph />
-            </span>
-          );
-        }
-        return (
-          <span key={i} className="wambra-word-char" aria-hidden="true">
-            {ch === ' ' ? '\u00A0' : ch}
-          </span>
-        );
-      })}
+        })}
+      </span>
     </span>
   );
 }

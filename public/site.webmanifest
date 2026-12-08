@@ -1,0 +1,25 @@
+{
+  "name": "WAMBRA Design Studio — Arquitectura Interior & Laboratorio Creativo",
+  "short_name": "WAMBRA Studio",
+  "description": "Estudio de arquitectura interior, diseño residencial, espacios comerciales y branding en Quito, Ecuador.",
+  "lang": "es-EC",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#291F42",
+  "theme_color": "#A29CC7",
+  "icons": [
+    {
+      "src": "./media/brand/wambra-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./media/brand/wambra-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

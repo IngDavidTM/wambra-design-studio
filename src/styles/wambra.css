@@ -382,6 +382,7 @@ a:focus-visible,
   border-radius: 4px 999px 999px 4px;
   font-size: 0.68rem;
   letter-spacing: 0.1em;
+  text-decoration: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -526,12 +527,37 @@ a:focus-visible,
    WAMBRA SIGNATURE TYPOGRAPHIC GLYPHS & BUTTON PRIMITIVES
    ========================================================================== */
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .wambra-word {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   flex-wrap: nowrap;
   white-space: nowrap;
   justify-content: inherit;
+}
+
+.wambra-word-visual {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  justify-content: inherit;
+}
+
+.wambra-word-char::before {
+  content: attr(data-char);
 }
 
 .wambra-glyph-darch {

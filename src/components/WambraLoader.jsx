@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { WambraWord } from './WambraGlyphs';
 
 const GRID_TILES = Array.from({ length: 24 }, (_, i) => i);
@@ -7,17 +7,21 @@ export default function WambraLoader({ onComplete }) {
   const [percent, setPercent] = useState(0);
   const [lifting, setLifting] = useState(false);
   const [gone, setGone] = useState(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
       setPercent(100);
       setGone(true);
-      onComplete?.();
+      onCompleteRef.current?.();
       return;
     }
 
     let raf;
+    let liftTimer;
+    let doneTimer;
     const start = performance.now();
     const duration = 1150;
 
@@ -29,19 +33,23 @@ export default function WambraLoader({ onComplete }) {
       if (t < 1) {
         raf = requestAnimationFrame(tick);
       } else {
-        setTimeout(() => {
+        liftTimer = setTimeout(() => {
           setLifting(true);
-          onComplete?.();
+          onCompleteRef.current?.();
         }, 140);
-        setTimeout(() => {
+        doneTimer = setTimeout(() => {
           setGone(true);
         }, 980);
       }
     };
 
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [onComplete]);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(liftTimer);
+      clearTimeout(doneTimer);
+    };
+  }, []);
 
   if (gone) return null;
 

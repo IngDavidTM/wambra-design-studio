@@ -41,7 +41,9 @@ import WambraMaqueta3D from './components/WambraMaqueta3D';
 import AdminLoginModal from './components/AdminLoginModal';
 import AdminPanel from './components/AdminPanel';
 
-gsap.registerPlugin(ScrollTrigger);
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 function isAdminHashActive() {
   if (typeof window === 'undefined') return false;
@@ -59,15 +61,12 @@ export default function App() {
   const galleryProgressRef = useRef(0);
   const lastClickedCardRef = useRef(null);
 
-  // Live CMS content state (defaults immediately -> hydrates from content.json + local draft)
-  const [content, setContent] = useState(() => {
-    const local = getLocalDraft();
-    return local ? mergeWithDefaults(local) : DEFAULT_CONTENT;
-  });
-  const [hasLocalDraft, setHasLocalDraft] = useState(() => Boolean(getLocalDraft()));
+  // Deterministic SSR-safe initial state (hydrates local drafts, session & live content.json on mount)
+  const [content, setContent] = useState(DEFAULT_CONTENT);
+  const [hasLocalDraft, setHasLocalDraft] = useState(false);
 
   // Private Admin Session & Panel State
-  const [adminSession, setAdminSession] = useState(() => getAdminSession());
+  const [adminSession, setAdminSession] = useState(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
@@ -96,13 +95,24 @@ export default function App() {
     [labDisciplines, activeLabId]
   );
 
-  // Fetch globally published content.json on startup (unless local draft exists)
+  // Hydrate any local admin session/draft and fetch globally published content.json on mount
   useEffect(() => {
     let active = true;
+    const savedSession = getAdminSession();
+    if (savedSession) {
+      setAdminSession(savedSession);
+    }
+
+    const local = getLocalDraft();
+    if (local) {
+      setContent(mergeWithDefaults(local));
+      setHasLocalDraft(true);
+    }
+
     fetchPublishedContent().then((remote) => {
       if (!active) return;
-      const local = getLocalDraft();
-      if (!local) {
+      const latestLocal = getLocalDraft();
+      if (!latestLocal) {
         setContent(remote);
         setHasLocalDraft(false);
       }
@@ -128,6 +138,20 @@ export default function App() {
     window.addEventListener('hashchange', checkHash);
     return () => window.removeEventListener('hashchange', checkHash);
   }, []);
+
+  // Ensure private Admin Gate/Panel never gets indexed if accessed directly via #/admin
+  useEffect(() => {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) return;
+    if (showLoginModal || showAdminPanel) {
+      robotsMeta.setAttribute('content', 'noindex, nofollow');
+    } else {
+      robotsMeta.setAttribute(
+        'content',
+        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+      );
+    }
+  }, [showLoginModal, showAdminPanel]);
 
   // Respect prefers-reduced-motion on initial mount
   useEffect(() => {
@@ -449,16 +473,20 @@ export default function App() {
 
         <nav className="header-nav" aria-label="Navegación principal">
           {SCROLL_ACTS.map((act) => (
-            <button
+            <a
               key={act.id}
-              type="button"
+              href={`#${act.id}`}
               className={`header-nav-link ${activeAct.id === act.id ? 'is-active' : ''}`}
-              onClick={() => scrollToSection(act.id)}
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection(act.id);
+              }}
+              aria-current={activeAct.id === act.id ? 'page' : undefined}
               data-cursor={act.label}
             >
               <span className="nav-roman">{act.code}</span>
               <span className="nav-label">{act.label}</span>
-            </button>
+            </a>
           ))}
         </nav>
 
@@ -563,6 +591,7 @@ export default function App() {
             </div>
 
             <h1 className="hero-title hero-stagger">
+              <span className="sr-only">{studio.shortName} </span>
               <WambraWord text="DESIGN STUDIO" oStyle="cube" dArch />
             </h1>
 
@@ -849,7 +878,7 @@ export default function App() {
               </div>
               <div className="footer-right">
                 <span>{studio.taglineEn}</span>
-                <span>© {new Date().getFullYear()}</span>
+                <span suppressHydrationWarning>© {new Date().getFullYear()}</span>
                 <button
                   type="button"
                   className="footer-admin-trigger"

@@ -669,7 +669,7 @@ export class WambraStage3D {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     pmrem.compileEquirectangularShader();
     const roomEnv = new RoomEnvironment();
-    this.envRT = pmrem.fromScene(roomEnv, 0.045);
+    this.envRT = pmrem.fromScene(roomEnv, 0.04);
     roomEnv.dispose();
     pmrem.dispose();
     this.scene.environment = this.envRT.texture;

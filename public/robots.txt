@@ -1,0 +1,7 @@
+# WAMBRA Design Studio — Robots & Crawling Directives (RFC 9309)
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://ingdavidtm.github.io/wambra-design-studio/sitemap.xml
